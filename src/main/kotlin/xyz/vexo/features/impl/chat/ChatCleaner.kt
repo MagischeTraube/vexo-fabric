@@ -4,6 +4,8 @@ import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.features.Module
+import xyz.vexo.utils.Location
+import xyz.vexo.utils.LocationUtils
 import kotlin.text.Regex
 
 object ChatCleaner : Module(
@@ -30,6 +32,11 @@ object ChatCleaner : Module(
         name = "Rare Drop Messages",
         default = false
     )
+
+    private val rareDropDungeonOnly by BooleanSetting(
+        name = "Hide Rare Drops Only In Dungeons",
+        default = false
+    ).dependsOn { rareDropSpam }
 
     private val shardsSpam by BooleanSetting(
         name = "Shard Drop Messages",
@@ -81,12 +88,15 @@ object ChatCleaner : Module(
         default = false
     )
 
+    private val rareDropActive: Boolean
+        get() = rareDropSpam && (!rareDropDungeonOnly || LocationUtils.isIn(Location.Dungeon))
+
     private val checks
         get() = listOf(
             randomSpam to randomSpamRegex,
             dungeonSpam to randomDungeonSpawnRegex,
             autopetSpam to autoPetRegex,
-            rareDropSpam to rareDropRegex,
+            rareDropActive to rareDropRegex,
             shardsSpam to shardRegex,
             ringOfLove to ringOfLoveRegex,
             farmingFeast to farmingFeastRegex,
