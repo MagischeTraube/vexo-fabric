@@ -89,7 +89,8 @@ public abstract class ChatComponentMixin {
         else original.call(chat, amount);
     }
 
-    @ModifyConstant(method = {"addMessageToQueue", "addMessageToDisplayQueue"}, constant = @Constant(intValue = 100))
+    @ModifyExpressionValue(method = {"addMessageToQueue", "addMessageToDisplayQueue"},
+            at = @At(value = "CONSTANT", args = "intValue=100"))
     private int vexo$historyLimit(int original) {
         return MoreChatHistory.limit();
     }
