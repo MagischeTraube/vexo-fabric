@@ -6,7 +6,7 @@
 ![license](https://img.shields.io/github/license/MagischeTraube/vexo-fabric?color=blue&label=License)
 [![discord](https://img.shields.io/discord/1385629270352859296?color=blue&label=Discord)](https://discord.gg/wfW3aEEpVA)
 
-A Hypixel SkyBlock mod for Minecraft 26.2 built on Fabric, focused on Dungeons, Kuudra, and Quality of Life improvements.
+A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, Kuudra, and Quality of Life improvements.
 
 > [!NOTE]
 > If you have a GitHub account, **please consider leaving a ⭐ Star** and forking the repo! It helps us get more feedback and deliver better features.
@@ -129,14 +129,14 @@ These mods are **required** and must be placed in your `mods` folder alongside V
 
 ## Configuration
 
-Open the config menu in-game with `/vexo` or via the [ModMenu](https://modrinth.com/mod/modmenu) button. Each feature can be individually toggled and configured — HUD elements can be repositioned by clicking **Move HUD** in their settings.
+Open the config menu in-game with `/vexo` or via the [ModMenu](https://modrinth.com/mod/modmenu) button. Each feature can be individually toggled and configured - HUD elements can be repositioned by clicking **Move HUD** in their settings.
 
 
 ---
 
 ## Authors
 
-- **Traube** — [MagischeTraube](https://github.com/MagischeTraube)
+- **Traube** - [MagischeTraube](https://github.com/MagischeTraube)
 - **Lloyd** - [InfernoLloyd](https://github.com/InfernoLloyd)
 
 ---
