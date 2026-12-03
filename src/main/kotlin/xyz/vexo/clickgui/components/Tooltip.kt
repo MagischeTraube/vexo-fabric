@@ -48,6 +48,12 @@ object Tooltip {
         label = text
     }
 
+    /**
+     * Shows the tooltip with the given text at the position of the anchor component.
+     *
+     * @param text The text to display in the tooltip.
+     * @param anchor The component to position the tooltip relative to.
+     */
     fun show(text: String, anchor: UIComponent) {
         if (!GuiPrefs.tooltips || text.isBlank()) return
         val h = holder ?: return

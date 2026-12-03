@@ -12,7 +12,10 @@ import xyz.vexo.clickgui.theme.xTo
 import xyz.vexo.config.impl.BooleanSetting
 
 /**
- * Boolean setting component — animated pill toggle (sliding knob + color fade).
+ * A component that displays a boolean setting as a toggle switch.
+ *
+ * @param setting The boolean setting to display.
+ * @param onUpdate A callback to invoke when the setting is updated.
  */
 class BooleanSettingComponent(
     private val setting: BooleanSetting,

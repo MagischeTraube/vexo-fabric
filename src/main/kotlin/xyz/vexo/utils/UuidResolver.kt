@@ -116,6 +116,7 @@ object UuidResolver {
      * A batch with a single name uses the single-lookup endpoint instead.
      * The local players own name is answered directly from mc.player.uuid without any request.
      *
+     * @param usernames The Minecraft usernames to resolve
      * @return Map of lowercase username -> UUID. Unresolvable names are missing from the map.
      */
     suspend fun resolveAll(usernames: Collection<String>): Map<String, String> {
@@ -359,6 +360,13 @@ object UuidResolver {
         return entries
     }
 
+    /**
+     * Parses a JSON entry into an Entry object.
+     *
+     * @param json The JSON object to parse.
+     * @param now The current time in milliseconds.
+     * @return The parsed Entry object, or null if the entry is invalid.
+     */
     private fun parseEntry(json: JsonObject, now: Long): Entry? {
         val uuid = json.get("uuid")?.asString ?: return null
         val fetchedAt = json.get("fetchedAt")?.asLong ?: return null

@@ -11,7 +11,10 @@ import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.config.impl.SliderSetting
 
 /**
- * Slider setting component — accent fill with a soft glow handle and a live value readout.
+ * A component that displays a slider setting as a slider.
+ *
+ * @param setting The slider setting to display.
+ * @param onUpdate The callback to call when the slider value changes.
  */
 class SliderSettingComponent(
     private val setting: SliderSetting,

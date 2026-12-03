@@ -7,6 +7,13 @@ import gg.essential.elementa.components.UIRoundedRectangle
 import gg.essential.elementa.dsl.*
 import xyz.vexo.clickgui.gpx
 
+/**
+ * A saturation and brightness box component for selecting colors.
+ *
+ * @param initialColor The initial color.
+ * @param onChange The callback to call when the color changes.
+ * @param initHeight The initial height of the box.
+ */
 class SvBox(
     initialColor: Color,
     private val onChange: (saturation: Float, brightness: Float) -> Unit,
@@ -81,6 +88,11 @@ class SvBox(
         }
     }
 
+    /**
+     * Updates the hue gradient based on the given color.
+     *
+     * @param color The color to update the hue gradient with.
+     */
     fun updateColor(color: Color) {
         val hsb = Color.RGBtoHSB(color.red, color.green, color.blue, null)
         if (hsb[1] > 0.01f) {

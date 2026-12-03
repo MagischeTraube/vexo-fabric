@@ -14,7 +14,10 @@ import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.SelectorSetting
 
 /**
- * Selector setting component — glass button opening a glass dropdown; the active option is accented.
+ * A component that displays a selector setting as a selector button.
+ *
+ * @param setting The selector setting to display.
+ * @param onUpdate The callback to call when the selector value changes.
  */
 class SelectorSettingComponent(
     private val setting: SelectorSetting,

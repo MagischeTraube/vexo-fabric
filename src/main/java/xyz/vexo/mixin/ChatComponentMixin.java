@@ -79,7 +79,6 @@ public abstract class ChatComponentMixin {
         return original || ChatScroll.isPeeking();
     }
 
-    // vanilla clamps before the new line is added, which shifts the view when scrolled to the top
     @WrapOperation(
             method = "addMessageToDisplayQueue",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;scrollChat(I)V")

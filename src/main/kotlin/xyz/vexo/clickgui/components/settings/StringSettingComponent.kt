@@ -14,7 +14,9 @@ import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.StringSetting
 
 /**
- * String setting component — glass input field with a focus glow.
+ * A component that displays a string setting as a text input.
+ *
+ * @param setting The string setting to display.
  */
 class StringSettingComponent(
     private val setting: StringSetting

@@ -11,7 +11,10 @@ import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.HudSetting
 
 /**
- * Hud setting component — glass "Move" button opening the HUD editor.
+ * A component that displays a HUD setting as a move button.
+ *
+ * @param setting The HUD setting to display.
+ * @param onMoveClick The callback to call when the move button is clicked.
  */
 class HudSettingComponent(
     private val setting: HudSetting,

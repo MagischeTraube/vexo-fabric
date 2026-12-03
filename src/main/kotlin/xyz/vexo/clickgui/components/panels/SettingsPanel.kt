@@ -72,6 +72,9 @@ class SettingsPanel : UIContainer() {
 
     /**
      * Shows settings for [module].
+     *
+     * @param module The module to show settings for.
+     * @param activeKeybindSettings A list of keybind settings that are currently being edited.
      */
     fun showModuleSettings(
         module: Module,
