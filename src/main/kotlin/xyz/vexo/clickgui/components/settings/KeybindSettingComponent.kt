@@ -13,7 +13,9 @@ import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.KeybindSetting
 
 /**
- * Keybind setting component — glass button that turns accent while listening for a key.
+ * A component that displays a keybind setting as a keybind button.
+ *
+ * @param setting The keybind setting to display.
  */
 class KeybindSettingComponent(
     private val setting: KeybindSetting

@@ -110,6 +110,7 @@ object ConfigManager {
 
     /**
      * Retrieves all settings from a given module.
+     *
      * @param module The module to extract settings from.
      * @return A list of settings from the module.
      */

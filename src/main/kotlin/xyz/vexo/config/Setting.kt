@@ -54,11 +54,19 @@ abstract class Setting<T>(
 
     /**
      * Returns the current value of the setting.
+     *
+     * @param thisRef The instance that owns the property.
+     * @param property The property being accessed.
+     * @return The current value of the setting.
      */
     override fun getValue(thisRef: Any?, property: KProperty<*>): T = value
 
     /**
      * Sets the value of the setting.
+     *
+     * @param thisRef The instance that owns the property.
+     * @param property The property being set.
+     * @param value The new value to set for the setting.
      */
     override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
         updateValue(value)

@@ -108,8 +108,7 @@ object LocationUtils {
     }
 
     /**
-     * Floor / tier from the cached team packets; the sidebar is only read as a fallback. Callers may run on the
-     * network thread, where reading the scoreboard can race with the main thread, so that read may fail.
+     * Floor / tier from the cached team packets; the sidebar is only read as a fallback.
      */
     fun currentRunLocation(): RunLocation? = lastSeenRun
         ?: runCatching { ScoreboardUtils.getEntries().firstNotNullOfOrNull { detectRun(it) } }.getOrNull()

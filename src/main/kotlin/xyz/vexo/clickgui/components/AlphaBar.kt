@@ -7,6 +7,13 @@ import gg.essential.elementa.components.UIRoundedRectangle
 import gg.essential.elementa.dsl.*
 import xyz.vexo.clickgui.gpx
 
+/**
+ * An alpha bar component for selecting alpha values.
+ *
+ * @param initialBaseColor The initial base color.
+ * @param initialAlpha The initial alpha value.
+ * @param onAlphaChange The callback to call when the alpha value changes.
+ */
 class AlphaBar(
     initialBaseColor: Color,
     initialAlpha: Int,
@@ -68,11 +75,21 @@ class AlphaBar(
         }
     }
 
+    /**
+     * Sets the alpha value of the alpha bar.
+     *
+     * @param alpha The alpha value to set.
+     */
     fun setAlpha(alpha: Int) {
         currentAlpha = alpha
         handle!!.setX((alpha / 255f * 100).percent() - (POINT_SIZE / 2f).gpx())
     }
 
+    /**
+     * Updates the base color of the alpha bar.
+     *
+     * @param color The base color to update.
+     */
     fun updateColor(color: Color) {
         baseColor = color
         gradient!!.setStartColor(Color(color.red, color.green, color.blue, 0))

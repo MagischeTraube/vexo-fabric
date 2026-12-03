@@ -8,6 +8,12 @@ import gg.essential.elementa.dsl.*
 import xyz.vexo.clickgui.gpx
 import xyz.vexo.clickgui.theme.Theme
 
+/**
+ * A hue bar component for selecting hue values.
+ *
+ * @param initialHue The initial hue value.
+ * @param onHueChange The callback to call when the hue value changes.
+ */
 class HueBar(
     initialHue: Float,
     private val onHueChange: (Float) -> Unit

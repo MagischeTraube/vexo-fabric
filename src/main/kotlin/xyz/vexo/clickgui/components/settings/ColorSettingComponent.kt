@@ -13,7 +13,9 @@ import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.config.impl.ColorSetting
 
 /**
- * Color setting component - expandable picker with hue bar, saturation/brightness box, and alpha slider.
+ * A component that displays a color setting as a color picker.
+ *
+ * @param setting The color setting to display.
  */
 class ColorSettingComponent(
     private val setting: ColorSetting

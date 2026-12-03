@@ -17,7 +17,7 @@ public class HudMixin {
 
     @Inject(method = "onDisconnected", at = @At("HEAD"))
     private void vexo$saveChatOnDisconnect(CallbackInfo ci) {
-        ContinuousChatLog.INSTANCE.onDisconnect();
+        ContinuousChatLog.onDisconnect();
         ChatStacking.onDisconnect();
     }
 
@@ -35,7 +35,7 @@ public class HudMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;clearMessages(Z)V")
     )
     private void vexo$keepChatOnDisconnect(ChatComponent chat, boolean clearSentHistory) {
-        if (ContinuousChatLog.INSTANCE.shouldKeepOnDisconnect()) return;
+        if (ContinuousChatLog.shouldKeepOnDisconnect()) return;
         chat.clearMessages(clearSentHistory);
     }
 }

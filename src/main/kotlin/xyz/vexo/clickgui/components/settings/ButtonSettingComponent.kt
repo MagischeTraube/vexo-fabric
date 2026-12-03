@@ -10,6 +10,11 @@ import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.ButtonSetting
 
+/**
+ * A component that displays a clickable button setting.
+ *
+ * @param setting The button setting to display.
+ */
 class ButtonSettingComponent(
     private val setting: ButtonSetting
 ) : UIContainer() {
