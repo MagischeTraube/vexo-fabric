@@ -88,6 +88,11 @@ object ChatCleaner : Module(
         default = false
     )
 
+    private val sackSpam by BooleanSetting(
+        name = "Sack Spam",
+        default = false
+    )
+
     private val rareDropActive: Boolean
         get() = rareDropSpam && (!rareDropDungeonOnly || LocationUtils.isIn(Location.Dungeon))
 
@@ -106,7 +111,8 @@ object ChatCleaner : Module(
             kuudraSpam to kuudraRegex,
             separatorLines to separatorLinesRegex,
             ringReminders to ringRemindersRegex,
-            bazaarSpam to bazaarRegex
+            bazaarSpam to bazaarRegex,
+            sackSpam to sackRegex
         )
 
     @EventHandler
@@ -220,7 +226,6 @@ object ChatCleaner : Module(
         Regex("""\[BOMB] Creeper:.+"""),
         Regex("""\[BOSS].+"""),
         Regex("""\[CROWD] .+"""),
-        Regex("""\[Sacks] .+ item.+"""),
         Regex("""The .+ Trap hit you for .+ damage!"""),
         Regex("""(Healer|Archer|Mage|Tank|Berserk) Milestone.+"""),
         Regex("""Your .+ stats are doubled because you are the only player using this class!"""),
@@ -320,5 +325,9 @@ object ChatCleaner : Module(
 
     val bazaarRegex = listOf(
         Regex("""^\[Bazaar] Executing instant (sell|buy)\.\.\.""")
+    )
+
+    val sackRegex = listOf(
+        Regex("""\[Sacks] .+ item.+""")
     )
 }
