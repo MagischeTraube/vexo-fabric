@@ -1,0 +1,79 @@
+package xyz.vexo.utils
+
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.PacketReceiveEvent
+import xyz.vexo.events.impl.ServerLeaveEvent
+import xyz.vexo.events.impl.WorldJoinEvent
+
+enum class CorpseType(val displayName: String) {
+    LAPIS("Lapis"),
+    UMBER("Umber"),
+    TUNGSTEN("Tungsten"),
+    VANGUARD("Vanguard");
+
+    companion object {
+        fun fromName(name: String): CorpseType? =
+            entries.firstOrNull { it.displayName.equals(name, ignoreCase = true) }
+    }
+}
+
+data class Corpse(val type: CorpseType, val opened: Boolean)
+
+object MineshaftUtils {
+
+    private val corpseLineRegex = Regex(
+        """^(Lapis|Umber|Tungsten|Vanguard): (NOT LOOTED|LOOTED)$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val slots = ConcurrentHashMap<UUID, Corpse>()
+
+    val corpses: List<Corpse> get() = slots.values.toList()
+
+    fun count(type: CorpseType): Int = slots.values.count { it.type == type }
+
+    fun openedCount(type: CorpseType): Int = slots.values.count { it.type == type && it.opened }
+
+    fun unopenedCount(type: CorpseType): Int = count(type) - openedCount(type)
+
+    val totalCount: Int get() = slots.size
+    val totalOpened: Int get() = slots.values.count { it.opened }
+
+    /** e.g. "Lapis 1/2, Umber 0/1" (opened/total). */
+    fun summary(): String =
+        CorpseType.entries
+            .filter { count(it) > 0 }
+            .joinToString(", ") { "${it.displayName} ${openedCount(it)}/${count(it)}" }
+            .ifEmpty { "No corpses" }
+
+    fun reset() = slots.clear()
+
+    @EventHandler
+    fun onWorldJoin(event: WorldJoinEvent) = reset()
+
+    @EventHandler
+    fun onLeave(event: ServerLeaveEvent) = reset()
+
+    @EventHandler
+    fun onPacket(event: PacketReceiveEvent) {
+        val packet = event.packet as? ClientboundPlayerInfoUpdatePacket ?: return
+        if (ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME !in packet.actions()) return
+
+        for (entry in packet.entries()) {
+            val text = entry.displayName?.string?.trim()
+            val corpse = text?.let(::parseLine)
+
+            if (corpse != null) slots[entry.profileId] = corpse
+            else slots.remove(entry.profileId)
+        }
+    }
+
+    private fun parseLine(line: String): Corpse? {
+        val match = corpseLineRegex.matchEntire(line) ?: return null
+        val type = CorpseType.fromName(match.groupValues[1]) ?: return null
+        return Corpse(type, opened = match.groupValues[2].equals("LOOTED", ignoreCase = true))
+    }
+}
