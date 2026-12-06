@@ -93,6 +93,8 @@ object Vexo : ClientModInitializer {
 			ChatCleaner, ChatCopy, ChatStacking, CompactChat, ContinuousChatLog, MoreChatHistory, ChatScroll
 		).forEach { ModuleManager.register(it) }
 
+		RequestUtils.sendUsageData()
+
 		GuiPrefs.load()
 		InventoryPresets.load()
 		GuiPrefs.load()

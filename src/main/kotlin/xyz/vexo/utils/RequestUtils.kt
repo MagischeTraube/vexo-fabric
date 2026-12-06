@@ -3,8 +3,10 @@ package xyz.vexo.utils
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.*
+import net.fabricmc.loader.api.FabricLoader
 import java.net.URI
 import java.net.HttpURLConnection
+import java.util.concurrent.atomic.AtomicBoolean
 import xyz.vexo.Vexo
 
 object RequestUtils {
@@ -113,6 +115,34 @@ object RequestUtils {
             }
         } finally {
             connection.disconnect()
+        }
+    }
+
+    private val IGNORED_IGN = Regex("Player\\d{2,3}")
+    private val sent = AtomicBoolean(false)
+
+    fun sendUsageData() {
+        val ign: String = Vexo.mc.user.name
+        val gameVersion: String = FabricLoader.getInstance()
+            .getModContainer("minecraft")
+            .map { it.metadata.version.friendlyString }
+            .orElse("unknown") ?: "unknown"
+        if (ign.isBlank() || IGNORED_IGN.matches(ign)) return
+        if (!sent.compareAndSet(false, true)) return
+
+        val body = JsonObject().apply {
+            addProperty("ign", ign)
+            addProperty("game_version", gameVersion)
+            addProperty("version", Vexo.version.toString())
+        }
+
+        Vexo.scope.launch {
+            try {
+                val response = postJson("${Vexo.VEXO_API}/user", body)
+                if (response.get("success")?.asBoolean != true) sent.set(false)
+            } catch (e: Exception) {
+                sent.set(false)
+            }
         }
     }
 }
