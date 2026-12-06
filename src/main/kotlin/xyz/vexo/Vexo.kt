@@ -95,9 +95,8 @@ object Vexo : ClientModInitializer {
 
 		RequestUtils.sendUsageData()
 
-		GuiPrefs.load()
-		InventoryPresets.load()
-		GuiPrefs.load()
-		ConfigManager.load()
+		arrayOf(
+			GuiPrefs, InventoryPresets, ConfigManager
+		).forEach { it.load() }
 	}
 }
