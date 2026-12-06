@@ -21,7 +21,7 @@ enum class Location(val displayName: String) {
     Garden("Garden"),
     GoldMine("Gold Mine"),
     Hub("Hub"),
-    JerryWorkshop("Jerry's Workshop"),
+    JerrysWorkshop("Jerry's Workshop"),
     Kuudra("Kuudra"),
     LotusAtoll("Lotus Atoll"),
     Mineshaft("Mineshaft"),
@@ -29,7 +29,7 @@ enum class Location(val displayName: String) {
     PrivateIsland("Private Island"),
     Rift("The Rift"),
     Safari("Safari"),
-    SpiderDen("Spider's Den"),
+    SpidersDen("Spider's Den"),
     ThePark("The Park"),
     TorrhusCanyon("Torrhus Canyon"),
     Unknown("Unknown");
@@ -44,7 +44,6 @@ enum class Location(val displayName: String) {
     }
 }
 
-/** Dungeon floors as shown on the scoreboard: Entrance, Floors 1-7 and Master Mode 1-7. */
 enum class DungeonFloor {
     E,
     F1, F2, F3, F4, F5, F6, F7,
@@ -60,10 +59,40 @@ enum class DungeonFloor {
     }
 }
 
-/** The dungeon floor or Kuudra tier a run is (or was last seen) taking place in. */
 sealed interface RunLocation {
     data class Dungeon(val floor: DungeonFloor) : RunLocation
     data class Kuudra(val tier: Int) : RunLocation
+}
+
+enum class MineshaftType {
+    TOPA_1, TOPA_2,
+    SAPP_1, SAPP_2,
+    AMET_1, AMET_2,
+    AMBE_1, AMBE_2,
+    JADE_1, JADE_2,
+    RUBY_1, RUBY_2, RUBY_C,
+    ONYX_1, ONYX_2, ONYX_C,
+    AQUA_1, AQUA_2, AQUA_C,
+    CITR_1, CITR_2, CITR_C,
+    PERI_1, PERI_2, PERI_C,
+    JASP_1, JASP_C,
+    OPAL_1, OPAL_C,
+    TITA_1,
+    UMBE_1,
+    TUNG_1,
+    FAIR_1,
+    LITT_L;
+
+    val isCrystal: Boolean get() = name.endsWith("_C")
+
+    companion object {
+        private val tokenRegex = Regex(
+            "(?<![A-Za-z0-9])(" + entries.joinToString("|") { it.name } + ")(?![A-Za-z0-9])"
+        )
+
+        fun fromText(text: String): MineshaftType? =
+            tokenRegex.find(text)?.value?.let { code -> entries.firstOrNull { it.name == code } }
+    }
 }
 
 object LocationUtils {
@@ -78,13 +107,13 @@ object LocationUtils {
 
     val isLocationKnown: Boolean get() = location != Location.Unknown
 
-    /**
-     * Last floor / tier seen in a sidebar team update. Survives world changes on purpose: packets are
-     * handled on the network thread and can arrive before the join event fires on the main thread.
-     */
     @Volatile private var lastSeenRun: RunLocation? = null
 
-    /** Current dungeon floor, or null outside of dungeons. */
+    @Volatile private var lastSeenMineshaft: MineshaftType? = null
+
+    val mineshaftType: MineshaftType?
+        get() = if (isIn(Location.Mineshaft)) lastSeenMineshaft else null
+
     val dungeonFloor: DungeonFloor?
         get() = if (isIn(Location.Dungeon)) (lastSeenRun as? RunLocation.Dungeon)?.floor else null
 
@@ -92,11 +121,9 @@ object LocationUtils {
 
     fun isIn(vararg locations: Location): Boolean = location in locations
 
-    /** Parses a floor from a sidebar line, ignoring queue lines. */
     fun parseFloor(text: String): DungeonFloor? =
         if ("Queue" in text) null else catacombsFloorRegex.find(text)?.groupValues?.get(1)?.let(DungeonFloor::fromId)
 
-    /** Parses a Kuudra tier (1-5) from a sidebar line. */
     fun parseKuudraTier(text: String): Int? =
         kuudraTierRegex.find(text)?.groupValues?.get(1)?.toInt()
 
@@ -107,18 +134,15 @@ object LocationUtils {
         return null
     }
 
-    /**
-     * Floor / tier from the cached team packets; the sidebar is only read as a fallback.
-     */
     fun currentRunLocation(): RunLocation? = lastSeenRun
         ?: runCatching { ScoreboardUtils.getEntries().firstNotNullOfOrNull { detectRun(it) } }.getOrNull()
 
-    /** Current dungeon floor from the cache, with the scoreboard as fallback, or null if not in a dungeon. */
     fun currentFloor(): DungeonFloor? = (currentRunLocation() as? RunLocation.Dungeon)?.floor
 
     @EventHandler
     fun onWorldJoin(event: WorldJoinEvent) {
         location = Location.Unknown
+        lastSeenMineshaft = null
     }
 
     @EventHandler
@@ -153,5 +177,6 @@ object LocationUtils {
         val params = packet.parameters.getOrNull() ?: return
         val text = (params.playerPrefix.string + params.playerSuffix.string).removeFormatting()
         detectRun(text)?.let { lastSeenRun = it }
+        MineshaftType.fromText(text)?.let { lastSeenMineshaft = it }
     }
 }
