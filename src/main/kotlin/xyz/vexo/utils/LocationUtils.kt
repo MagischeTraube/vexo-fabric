@@ -80,7 +80,7 @@ enum class MineshaftType {
     TITA_1,
     UMBE_1,
     TUNG_1,
-    FAIR_1,
+    FAIR_1, // Vanguard
     LITT_L;
 
     val isCrystal: Boolean get() = name.endsWith("_C")
