@@ -2,11 +2,12 @@ package xyz.vexo.clickgui
 
 import com.google.gson.JsonObject
 import xyz.vexo.Vexo
+import xyz.vexo.utils.Loadable
 import xyz.vexo.utils.logError
 import java.awt.Color
 import java.io.File
 
-object GuiPrefs {
+object GuiPrefs: Loadable {
     private val file = File(Vexo.configDir, "gui.json")
 
     // Effect toggles
@@ -71,7 +72,7 @@ object GuiPrefs {
      * Loads GUI preferences from the [file]
      * If the file does not exist, default values are kept
      */
-    fun load() {
+    override fun load() {
         try {
             if (!file.exists()) return
             val root = Vexo.gson.fromJson(file.readText(), JsonObject::class.java) ?: return

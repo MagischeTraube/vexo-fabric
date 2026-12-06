@@ -10,11 +10,12 @@ import xyz.vexo.utils.logError
 import xyz.vexo.utils.logInfo
 import java.io.File
 import xyz.vexo.Vexo
+import xyz.vexo.utils.Loadable
 
 /**
  * Manages saving and loading of configuration data
  */
-object ConfigManager {
+object ConfigManager: Loadable {
     private val gson get() = Vexo.gson
     private var configFile = File(Vexo.configDir, "config.json")
 
@@ -70,7 +71,7 @@ object ConfigManager {
     /**
      * Loads all modules and their settings from JSON
      */
-    fun load() {
+    override fun load() {
         try {
             if (!configFile.exists()) {
                 logInfo("No config file found, using defaults")

@@ -25,6 +25,7 @@ import xyz.vexo.events.impl.KeybindReleaseEvent
 import xyz.vexo.features.Module
 import xyz.vexo.features.impl.misc.inventorypresets.InventoryPresetGui
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
+import xyz.vexo.utils.Loadable
 import xyz.vexo.utils.drawLine2D
 import xyz.vexo.utils.logError
 import xyz.vexo.utils.modMessage
@@ -38,7 +39,7 @@ object InventoryPresets : Module(
     name = "Inventory Presets",
     description = "Slot Binding and Loadouts in one module, each with switchable named presets",
     toggled = false
-) {
+), Loadable {
     enum class Section { SLOT_BINDING, LOADOUTS }
 
     private val slotBindingEnabled = BooleanSetting("Slot Binding", "Enable the slot-to-hotbar binding sub-feature", true)
@@ -400,7 +401,7 @@ object InventoryPresets : Module(
     }
 
 
-    fun load() {
+    override fun load() {
         try {
             if (!configFile.exists()) return
             val root = Vexo.gson.fromJson(configFile.readText(), JsonObject::class.java) ?: return
