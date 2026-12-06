@@ -4,6 +4,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.ChatMessagePacketEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.events.impl.WorldJoinEvent
@@ -24,12 +25,23 @@ data class Corpse(val type: CorpseType, val opened: Boolean)
 
 object MineshaftUtils {
 
+    const val REQUIRED_MOB_KILLS = 10
+
     private val corpseLineRegex = Regex(
         """^(Lapis|Umber|Tungsten|Vanguard): (NOT LOOTED|LOOTED)$""",
         RegexOption.IGNORE_CASE
     )
 
+    private val combatXpRegex = Regex("""\+([\d,]+(?:\.\d+)?) Combat \(([^)]+)\)""")
+
     private val slots = ConcurrentHashMap<UUID, Corpse>()
+
+    @Volatile private var lastCombatXp: String? = null
+
+    @Volatile var mineshaftMobKills: Int = 0
+        private set
+
+    val hasEnoughKills: Boolean get() = mineshaftMobKills >= REQUIRED_MOB_KILLS
 
     val corpses: List<Corpse> get() = slots.values.toList()
 
@@ -49,13 +61,28 @@ object MineshaftUtils {
             .joinToString(", ") { "${it.displayName} ${openedCount(it)}/${count(it)}" }
             .ifEmpty { "No corpses" }
 
-    fun reset() = slots.clear()
+    fun reset() {
+        slots.clear()
+        mineshaftMobKills = 0
+        lastCombatXp = null
+    }
 
     @EventHandler
     fun onWorldJoin(event: WorldJoinEvent) = reset()
 
     @EventHandler
     fun onLeave(event: ServerLeaveEvent) = reset()
+
+    @EventHandler
+    fun onChat(event: ChatMessagePacketEvent) {
+        if (!LocationUtils.isIn(Location.Mineshaft)) return
+
+        val match = combatXpRegex.find(event.unformattedMessage)?.value ?: return
+
+        if (match == lastCombatXp) return
+        lastCombatXp = match
+        mineshaftMobKills++
+    }
 
     @EventHandler
     fun onPacket(event: PacketReceiveEvent) {
