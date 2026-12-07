@@ -6,6 +6,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessagePacketEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
+import xyz.vexo.events.impl.SackUpdateEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 
@@ -22,6 +23,19 @@ enum class CorpseType(val displayName: String) {
 }
 
 data class Corpse(val type: CorpseType, val opened: Boolean)
+
+enum class GemQuality(val displayName: String, val roughValue: Long) {
+    ROUGH("Rough", 1),
+    FLAWED("Flawed", 80),
+    FINE("Fine", 80L * 80);
+
+    companion object {
+        fun fromName(name: String): GemQuality? =
+            entries.firstOrNull { it.displayName.equals(name, ignoreCase = true) }
+    }
+}
+
+data class GemKey(val quality: GemQuality, val gem: String)
 
 object MineshaftUtils {
 
@@ -61,10 +75,51 @@ object MineshaftUtils {
             .joinToString(", ") { "${it.displayName} ${openedCount(it)}/${count(it)}" }
             .ifEmpty { "No corpses" }
 
+    private val gemstoneNameRegex =
+        Regex("""^(?:\S+ )?(Rough|Flawed|Fine) (.+) Gemstones?$""", RegexOption.IGNORE_CASE)
+
+    private val gemstoneMap = ConcurrentHashMap<GemKey, Int>()
+
+    val gemstones: Map<GemKey, Int> get() = gemstoneMap.toMap()
+
+    /**
+     * Returns the amount of gemstones of the given quality and gem type.
+     * If gem is null, returns the total amount of gemstones of the given quality.
+     *
+     * @param quality The quality of the gemstones to count.
+     * @param gem The specific gem type to count, or null to count all gems of the given quality.
+     * @return The total amount of gemstones matching the criteria.
+     */
+    fun gemstoneAmount(quality: GemQuality, gem: String? = null): Int =
+        gemstoneMap.entries
+            .filter { it.key.quality == quality && (gem == null || it.key.gem.equals(gem, ignoreCase = true)) }
+            .sumOf { it.value }
+
+    /**
+     * Returns the total value of all gemstones in the mineshaft, converted to rough value.
+     */
+    val roughEquivalent: Long
+        get() = gemstoneMap.entries.sumOf { it.key.quality.roughValue * it.value }
+
     fun reset() {
         slots.clear()
         mineshaftMobKills = 0
         lastCombatXp = null
+    }
+
+    @EventHandler
+    fun onSackChange(event: SackUpdateEvent) {
+        if (!LocationUtils.isIn(Location.Mineshaft)) return
+
+        for (change in event.changes) {
+            if (!change.itemName.contains("Gemstone", ignoreCase = true)) continue
+            val match = gemstoneNameRegex.matchEntire(change.itemName.trim()) ?: continue
+            val quality = GemQuality.fromName(match.groupValues[1]) ?: continue
+
+            if (quality == GemQuality.FINE && change.delta < 0) continue
+
+            gemstoneMap.merge(GemKey(quality, match.groupValues[2]), change.delta, Int::plus)
+        }
     }
 
     @EventHandler
