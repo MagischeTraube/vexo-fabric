@@ -40,6 +40,8 @@ data class GemKey(val quality: GemQuality, val gem: String)
 object MineshaftUtils {
 
     const val REQUIRED_MOB_KILLS = 10
+    // Cap: beyond 20 the odds (1 in 209M+) are unreachable in practice
+    private const val SCRAP_MAX_EXPONENT = 20
 
     private val corpseLineRegex = Regex(
         """^(Lapis|Umber|Tungsten|Vanguard): (NOT LOOTED|LOOTED)$""",
@@ -48,32 +50,50 @@ object MineshaftUtils {
 
     private val combatXpRegex = Regex("""\+([\d,]+(?:\.\d+)?) Combat \(([^)]+)\)""")
 
-    private val slots = ConcurrentHashMap<UUID, Corpse>()
+    private val scrapRegex = Regex("""^EXCAVATOR! You found a Suspicious Scrap!$""")
+
+    private val corpseSlots = ConcurrentHashMap<UUID, Corpse>()
 
     @Volatile private var lastCombatXp: String? = null
 
     @Volatile var mineshaftMobKills: Int = 0
         private set
 
-    val hasEnoughKills: Boolean get() = mineshaftMobKills >= REQUIRED_MOB_KILLS
+    @Volatile var scrapCount: Int = 0
+        private set
 
-    val corpses: List<Corpse> get() = slots.values.toList()
+    val hasEnoughMobKills: Boolean get() = mineshaftMobKills >= REQUIRED_MOB_KILLS
 
-    fun count(type: CorpseType): Int = slots.values.count { it.type == type }
+    val corpses: List<Corpse> get() = corpseSlots.values.toList()
 
-    fun openedCount(type: CorpseType): Int = slots.values.count { it.type == type && it.opened }
+    fun corpseCount(type: CorpseType): Int = corpseSlots.values.count { it.type == type }
 
-    fun unopenedCount(type: CorpseType): Int = count(type) - openedCount(type)
+    fun openedCorpseCount(type: CorpseType): Int =
+        corpseSlots.values.count { it.type == type && it.opened }
 
-    val totalCount: Int get() = slots.size
-    val totalOpened: Int get() = slots.values.count { it.opened }
+    fun unopenedCorpseCount(type: CorpseType): Int = corpseCount(type) - openedCorpseCount(type)
+
+    val totalCorpseCount: Int get() = corpseSlots.size
+    val totalOpenedCorpseCount: Int get() = corpseSlots.values.count { it.opened }
 
     /** e.g. "Lapis 1/2, Umber 0/1" (opened/total). */
-    fun summary(): String =
+    fun corpseSummary(): String =
         CorpseType.entries
-            .filter { count(it) > 0 }
-            .joinToString(", ") { "${it.displayName} ${openedCount(it)}/${count(it)}" }
+            .filter { corpseCount(it) > 0 }
+            .joinToString(", ") { "${it.displayName} ${openedCorpseCount(it)}/${corpseCount(it)}" }
             .ifEmpty { "No corpses" }
+
+    /**
+     * Denominator x of the chance 1/x for the next Suspicious Scrap.
+     * Formula: 200 * 2^n, n = scraps already found.
+     */
+    fun nextScrapChanceDenominator(): Long =
+        200L * (1L shl scrapCount.coerceAtMost(SCRAP_MAX_EXPONENT))
+
+    /** Chance for the next Scrap as text, e.g. "1/400". */
+    fun nextScrapChance(): String = "1/${"%,d".format(nextScrapChanceDenominator())}"
+
+    fun nextScrapChancePercent(): Double = 100.0 / nextScrapChanceDenominator()
 
     private val gemstoneNameRegex =
         Regex("""^(?:\S+ )?(Rough|Flawed|Fine) (.+) Gemstones?$""", RegexOption.IGNORE_CASE)
@@ -98,13 +118,14 @@ object MineshaftUtils {
     /**
      * Returns the total value of all gemstones in the mineshaft, converted to rough value.
      */
-    val roughEquivalent: Long
+    val gemstoneRoughEquivalent: Long
         get() = gemstoneMap.entries.sumOf { it.key.quality.roughValue * it.value }
 
     fun reset() {
-        slots.clear()
+        corpseSlots.clear()
         mineshaftMobKills = 0
         lastCombatXp = null
+        scrapCount = 0
     }
 
     @EventHandler
@@ -132,7 +153,14 @@ object MineshaftUtils {
     fun onChat(event: ChatMessagePacketEvent) {
         if (!LocationUtils.isIn(Location.Mineshaft)) return
 
-        val match = combatXpRegex.find(event.unformattedMessage)?.value ?: return
+        val message = event.unformattedMessage.trim()
+
+        if (scrapRegex.matches(message)) {
+            scrapCount++
+            return
+        }
+
+        val match = combatXpRegex.find(message)?.value ?: return
 
         if (match == lastCombatXp) return
         lastCombatXp = match
@@ -146,14 +174,14 @@ object MineshaftUtils {
 
         for (entry in packet.entries()) {
             val text = entry.displayName?.string?.trim()
-            val corpse = text?.let(::parseLine)
+            val corpse = text?.let(::parseCorpseLine)
 
-            if (corpse != null) slots[entry.profileId] = corpse
-            else slots.remove(entry.profileId)
+            if (corpse != null) corpseSlots[entry.profileId] = corpse
+            else corpseSlots.remove(entry.profileId)
         }
     }
 
-    private fun parseLine(line: String): Corpse? {
+    private fun parseCorpseLine(line: String): Corpse? {
         val match = corpseLineRegex.matchEntire(line) ?: return null
         val type = CorpseType.fromName(match.groupValues[1]) ?: return null
         return Corpse(type, opened = match.groupValues[2].equals("LOOTED", ignoreCase = true))
