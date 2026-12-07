@@ -25,6 +25,7 @@ import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.events.impl.ParticleReceiveEvent
 import xyz.vexo.events.impl.RunEndEvent
 import xyz.vexo.events.impl.TooltipEvent
+import xyz.vexo.utils.SackUtils
 import xyz.vexo.utils.removeFormatting
 
 object EventDispatcher : IInitializable {
@@ -83,6 +84,7 @@ object EventDispatcher : IInitializable {
                     packet.content.string,
                     packet.content.string.removeFormatting()
                 ).postAndCatch()
+                if (!packet.overlay) SackUtils.parse(packet.content)?.postAndCatch()
             }
 
 
