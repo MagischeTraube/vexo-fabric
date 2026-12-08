@@ -73,8 +73,8 @@ object Vexo : ClientModInitializer {
 		}
 
 		arrayOf(
-			DungeonScore, DungeonUtils, LanternTracker, LocationUtils, MineshaftUtils, PartyUtils, RewarpCommandQueue,
-			SplitsManager, TyfrTrigger
+			DungeonScore, DungeonUtils, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
+			PartyUtils, RewarpCommandQueue, SplitsManager, TyfrTrigger
 		).forEach { EventBus.subscribe(it) }
 
 		arrayOf(
