@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param fullShaft true if the lantern buffs the whole mineshaft (infinite range there)
  */
 enum class Lantern(val standName: String, val displayName: String, val fullShaft: Boolean = false) {
-    DWARVEN("Dwarven Lantern", "§fDwarven Lantern"),
+    GOLEMHEART("Golemheart Lantern", "§fGolemheart Lantern"),
     MITHRIL("Mithril Lantern", "§aMithril Lantern"),
     TITANIUM("Titanium Lantern", "§9Titanium Lantern"),
     GLACITE("Glacite Lantern", "§5Glacite Lantern", fullShaft = true),
