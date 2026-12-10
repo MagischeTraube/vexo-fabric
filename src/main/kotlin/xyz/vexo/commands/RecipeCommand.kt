@@ -1,6 +1,7 @@
 package xyz.vexo.commands
 
 import com.github.stivais.commodore.Commodore
+import com.github.stivais.commodore.utils.GreedyString
 import gg.essential.universal.UScreen
 import xyz.vexo.features.impl.misc.CustomRecipeGui
 import xyz.vexo.features.impl.misc.recipe.RecipeGui
@@ -18,13 +19,13 @@ val RecipeCommand = Commodore("recipe") {
         }
     }
 
-    runs { itemName: String ->
+    runs { itemName: GreedyString ->
         if (!CustomRecipeGui.enabled) {
-            sendRawCommandToServer("recipe $itemName")
+            sendRawCommandToServer("recipe ${itemName.string}")
             return@runs
         }
         runAfterClientTicks(1) {
-            UScreen.displayScreen(RecipeGui(itemName))
+            UScreen.displayScreen(RecipeGui(itemName.string))
         }
     }
 }
