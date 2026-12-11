@@ -52,6 +52,8 @@ object MineshaftUtils {
 
     private val scrapRegex = Regex("""^EXCAVATOR! You found a Suspicious Scrap!$""")
 
+    private val fortunateFreezingRegex = Regex("""^FORTUNATE FREEZING STARTED!$""")
+
     private val corpseSlots = ConcurrentHashMap<UUID, Corpse>()
 
     @Volatile private var lastCombatXp: String? = null
@@ -60,6 +62,9 @@ object MineshaftUtils {
         private set
 
     @Volatile var scrapCount: Int = 0
+        private set
+
+    @Volatile var fortunateFreezingActive: Boolean = false
         private set
 
     val hasEnoughMobKills: Boolean get() = mineshaftMobKills >= REQUIRED_MOB_KILLS
@@ -126,6 +131,7 @@ object MineshaftUtils {
         mineshaftMobKills = 0
         lastCombatXp = null
         scrapCount = 0
+        fortunateFreezingActive = false
     }
 
     @EventHandler
@@ -157,6 +163,11 @@ object MineshaftUtils {
 
         if (scrapRegex.matches(message)) {
             scrapCount++
+            return
+        }
+
+        if (fortunateFreezingRegex.matches(message)) {
+            fortunateFreezingActive = true
             return
         }
 
