@@ -12,6 +12,7 @@ import xyz.vexo.events.impl.PriceDataUpdateEvent
 import xyz.vexo.events.impl.SlotGuiRenderEvent
 import xyz.vexo.features.Module
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
+import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.PriceUtils
 import xyz.vexo.utils.chestprofit.ChestProfitEngine
 import xyz.vexo.utils.chestprofit.Entry
@@ -84,6 +85,9 @@ object DungeonProfitTracker : Module(
         default = Color(78, 0, 2, 150)
     ).apply { dependsOn { highlightCroesus } }
 
+    override val priceOptions: PriceOptions
+        get() = PriceOptions(sellOffer = sellOffer, includeTaxes = includeTaxes)
+
     private val KEY_QTY_REGEX = Regex("""[x×]\s*([\d,]+)""")
 
     private val CATACOMBS_TITLE = Regex("""Catacombs - Floor""")
@@ -152,7 +156,7 @@ object DungeonProfitTracker : Module(
 
     override fun lootValueOrNull(name: String, qty: Long, petTier: Int?): Long? {
         val id = ChestProfitEngine.lootIdFor(name, petTier) ?: return null
-        val unit = PriceUtils.getPrice(id, sellOffer, includeTaxes)
+        val unit = PriceUtils.getPrice(id, priceOptions)
         if (unit < 0) return null
         return qty * unit.toLong()
     }
@@ -160,7 +164,7 @@ object DungeonProfitTracker : Module(
     override fun costEntry(line: String): Entry {
         if (line.startsWith("Dungeon Chest Key")) {
             val qty = KEY_QTY_REGEX.find(line)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() ?: 1L
-            val unit = PriceUtils.getPrice("DUNGEON_CHEST_KEY", sellOffer, includeTaxes).toLong()
+            val unit = PriceUtils.getPrice("DUNGEON_CHEST_KEY", priceOptions).toLong()
             return Entry(line, qty * unit, error = unit < 0)
         }
         return ChestProfitEngine.coinEntry(line)

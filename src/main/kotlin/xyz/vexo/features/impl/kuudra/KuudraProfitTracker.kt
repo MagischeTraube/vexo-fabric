@@ -14,6 +14,7 @@ import xyz.vexo.events.impl.PriceDataUpdateEvent
 import xyz.vexo.events.impl.SlotGuiRenderEvent
 import xyz.vexo.features.Module
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
+import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.PriceUtils
 import xyz.vexo.utils.chestprofit.Breakdown
 import xyz.vexo.utils.chestprofit.ChestProfitEngine
@@ -112,7 +113,8 @@ object KuudraProfitTracker : Module(
         default = Color(78, 0, 2, 150)
     ).apply { dependsOn { highlightCroesus } }
 
-
+    override val priceOptions: PriceOptions
+        get() = PriceOptions(sellOffer = sellOffer, includeTaxes = includeTaxes)
 
     private val KUUDRA_TIER_TITLE = Regex("""Kuudra - (Basic|Hot|Burning|Fiery|Infernal)""")
 
@@ -305,7 +307,7 @@ object KuudraProfitTracker : Module(
     }
 
     override fun settingsFingerprint(): String =
-        "$sellOffer|$includeTaxes|$lvl100Kuudra|$essenceOfCrimson|$echoOfEssence|$echoOfEchoes|$salvagePerk|$valueMode"
+        "${super.settingsFingerprint()}|$lvl100Kuudra|$essenceOfCrimson|$echoOfEssence|$echoOfEchoes|$salvagePerk|$valueMode"
 
     private fun expectedBreakdown(table: TierTable, costs: List<Entry>): Breakdown {
         var guaranteedError = false
@@ -373,7 +375,7 @@ object KuudraProfitTracker : Module(
         }
 
         val id = ChestProfitEngine.lootIdFor(name) ?: return null
-        val unit = PriceUtils.getPrice(id, sellOffer, includeTaxes)
+        val unit = PriceUtils.getPrice(id, priceOptions)
         if (unit < 0) return null
         var value = qty * unit.toLong()
         if (id.startsWith("ESSENCE_")) {
@@ -383,7 +385,7 @@ object KuudraProfitTracker : Module(
         return value
     }
 
-    private fun crimsonPrice(): Long = PriceUtils.getPrice("ESSENCE_CRIMSON", sellOffer, includeTaxes).toLong()
+    private fun crimsonPrice(): Long = PriceUtils.getPrice("ESSENCE_CRIMSON", priceOptions).toLong()
 
     private fun isSalvageable(name: String): Boolean {
         val clean = name.replace("✪", "").trim()
@@ -408,7 +410,7 @@ object KuudraProfitTracker : Module(
             val parts = buildList {
                 if (recipe.coins > 0) add(Entry("${ChestProfitEngine.formatCoins(recipe.coins)} Coins", recipe.coins))
                 recipe.components.forEach { (id, qty) ->
-                    val price = PriceUtils.getPrice(id, sellOffer, includeTaxes)
+                    val price = PriceUtils.getPrice(id, priceOptions)
                     val value = qty.toLong() * price.toLong()
                     add(Entry("${qty}x ${prettyName(id)}", value, error = price < 0))
                 }

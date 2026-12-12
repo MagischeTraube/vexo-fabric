@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import xyz.vexo.utils.LabelPosition
+import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.modMessage
 import xyz.vexo.utils.removeFormatting
 import xyz.vexo.utils.renderSidePanel
@@ -46,6 +47,8 @@ data class Breakdown(val loot: List<Entry>, val costs: List<Entry>, val total: L
 class ChestProfitEngine(private val valuer: Valuer) {
 
     interface Valuer {
+        val priceOptions: PriceOptions
+
         /** Total coin value of [qty] of the loot named [name], or null when it has no usable price. */
         fun lootValueOrNull(name: String, qty: Long): Long?
 
@@ -65,7 +68,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
         fun overrideBreakdown(costLines: List<String>, costs: List<Entry>): Breakdown? = null
 
         /** Pricing-affecting settings, folded into the cache key so changing them re-computes. */
-        fun settingsFingerprint(): String
+        fun settingsFingerprint(): String = priceOptions.toString()
     }
 
     companion object {
