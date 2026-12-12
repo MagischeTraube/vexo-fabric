@@ -1,5 +1,7 @@
 package xyz.vexo.utils
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -9,6 +11,19 @@ import kotlinx.coroutines.sync.Mutex
 import xyz.vexo.Vexo
 import xyz.vexo.events.EventBus
 import xyz.vexo.events.impl.PriceDataUpdateEvent
+
+/**
+ * Options that decide which price [PriceUtils.getPrice] returns.
+ *
+ * @param sellOffer Use the Bazaar sell offer price instead of insta sell.
+ * @param includeTaxes Subtract AH taxes from the lowest BIN.
+ * @param npc Always use the NPC sell price instead of Bazaar/Auction.
+ */
+data class PriceOptions(
+    val sellOffer: Boolean = false,
+    val includeTaxes: Boolean = true,
+    val npc: Boolean = false
+)
 
 object PriceUtils : IInitializable {
     private val gson get() = Vexo.gson
@@ -27,11 +42,13 @@ object PriceUtils : IInitializable {
 
     data class BazaarData(
         val sellOfferPrice: Int? = null,
-        val instaSellPrice: Int? = null
+        val instaSellPrice: Int? = null,
+        val npcPrice: Int? = null
     )
 
     data class AuctionData(
-        val lowestBin: Int? = null
+        val lowestBin: Int? = null,
+        val npcPrice: Int? = null
     )
 
     private data class PriceBackup(
@@ -101,8 +118,9 @@ object PriceUtils : IInitializable {
         data.getAsJsonObject("bazaar")?.entrySet()?.forEach { (itemId, element) ->
             val obj = element.asJsonObject
             newBazaarData[itemId] = BazaarData(
-                sellOfferPrice = obj.get("sellOfferPrice")?.asInt,
-                instaSellPrice = obj.get("instaSellPrice")?.asInt
+                sellOfferPrice = obj.intOrNull("sellOfferPrice"),
+                instaSellPrice = obj.intOrNull("instaSellPrice"),
+                npcPrice = obj.intOrNull("npcPrice")
             )
         }
 
@@ -110,7 +128,8 @@ object PriceUtils : IInitializable {
         data.getAsJsonObject("auctions")?.entrySet()?.forEach { (itemId, element) ->
             val obj = element.asJsonObject
             newAuctionData[itemId] = AuctionData(
-                lowestBin = obj.get("lowestBin")?.asInt
+                lowestBin = obj.intOrNull("lowestBin"),
+                npcPrice = obj.intOrNull("npcPrice")
             )
         }
 
@@ -126,27 +145,36 @@ object PriceUtils : IInitializable {
         PriceDataUpdateEvent.postAndCatch()
     }
 
+    private fun JsonObject.intOrNull(key: String): Int? {
+        val element: JsonElement = get(key) ?: return null
+        return if (element.isJsonNull) null else element.asInt
+    }
+
     /**
      * Gets the price of an item.
      *
+     * - With [PriceOptions.npc] the NPC price is always used.
+     * - Otherwise Bazaar items use sell-offer or insta-sell, Auction items use the lowest BIN.
+     *
      * @param skyblockID The skyblock ID of the item.
-     * @param sellOffer Whether to get the sell offer price.
-     * @param includeTaxes Whether to include taxes.
-     * @return The price of the item.
+     * @param options Decides which price is used.
+     * @return The price of the item, or -1 if there is no matching price.
      */
-    fun getPrice(skyblockID: String, sellOffer: Boolean, includeTaxes: Boolean): Int {
+    fun getPrice(skyblockID: String, options: PriceOptions): Int {
         val bazaarItem = cachedBazaarData[skyblockID]
         if (bazaarItem != null) {
-            return if (sellOffer) bazaarItem.sellOfferPrice ?: -1 else bazaarItem.instaSellPrice ?: -1
+            if (options.npc) return bazaarItem.npcPrice ?: -1
+            return (if (options.sellOffer) bazaarItem.sellOfferPrice else bazaarItem.instaSellPrice) ?: -1
         }
 
         val auctionItem = cachedAuctionData[skyblockID] ?: return -1
-        val rawPrice = auctionItem.lowestBin ?: return -1
+        if (options.npc) return auctionItem.npcPrice ?: -1
 
-        return if (includeTaxes) {
-            calculateBinAfterTaxes(rawPrice.toDouble()).toInt()
+        val bin = auctionItem.lowestBin ?: return -1
+        return if (options.includeTaxes) {
+            calculateBinAfterTaxes(bin.toDouble()).toInt()
         } else {
-            rawPrice
+            bin
         }
     }
 
