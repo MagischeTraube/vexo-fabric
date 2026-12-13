@@ -4,7 +4,7 @@ import net.minecraft.sounds.SoundEvents
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.modMessage
 import xyz.vexo.Vexo.mc
@@ -34,7 +34,7 @@ object RagAxeNow : Module (
     }
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (RagAxeTriggers.any { it.containsMatchIn(event.unformattedMessage) }) {
             modMessage("Rag Axe Now!")
             ragAxeNowTitle.showForXServerTicks(40)

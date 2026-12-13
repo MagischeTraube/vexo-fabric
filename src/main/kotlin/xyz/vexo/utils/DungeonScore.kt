@@ -7,7 +7,7 @@ import net.minecraft.world.entity.monster.zombie.Zombie
 import xyz.vexo.Vexo
 import xyz.vexo.Vexo.mc
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ClientTickEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
 import xyz.vexo.events.impl.ServerConnectEvent
@@ -104,7 +104,7 @@ object DungeonScore {
     }
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         val message = event.unformattedMessage
         val lower = message.lowercase()
         when {

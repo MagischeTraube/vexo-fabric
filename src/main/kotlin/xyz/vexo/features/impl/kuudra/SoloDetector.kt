@@ -1,7 +1,7 @@
 package xyz.vexo.features.impl.kuudra
 
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.RunEndEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.modMessage
@@ -17,7 +17,7 @@ object SoloDetector : Module(
     private val finalKilledRegex = Regex("([A-Za-z0-9]+) was FINAL KILLED by Kuudra!$")
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (killCount == 3 && !messageSent) {
             modMessage("solo")
             sendCommand("pc SOLO")

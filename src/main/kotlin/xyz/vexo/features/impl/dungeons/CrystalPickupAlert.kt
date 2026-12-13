@@ -4,10 +4,10 @@ import net.minecraft.sounds.SoundEvents
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
 import xyz.vexo.features.Module
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.SliderSetting
+import xyz.vexo.events.impl.ChatMessageEvent
 
 object CrystalPickupAlert : Module(
     name = "Crystal Pickup Alert",
@@ -42,7 +42,7 @@ object CrystalPickupAlert : Module(
     private val crystalPickupRegex = Regex("^(.+) picked up an Energy Crystal!$")
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         val match = crystalPickupRegex.matchEntire(
             event.unformattedMessage
         ) ?: return

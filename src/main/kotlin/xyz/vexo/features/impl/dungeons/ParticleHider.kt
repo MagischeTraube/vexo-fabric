@@ -3,11 +3,10 @@ package xyz.vexo.features.impl.dungeons
 import net.minecraft.client.particle.ExplodeParticle
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ParticleSpawnEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
-import xyz.vexo.utils.removeFormatting
 
 object ParticleHider : Module (
     name = "Particle Hider",
@@ -21,7 +20,7 @@ object ParticleHider : Module (
     var inP4 = false
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (event.unformattedMessage == "[BOSS] Necron: Let's make some space!") inP5 = true
         if (event.unformattedMessage == "[BOSS] Necron: You went further than any human before, congratulations.") inP4 = true
     }

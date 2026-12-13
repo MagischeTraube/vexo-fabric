@@ -1,7 +1,7 @@
 package xyz.vexo.features.impl.misc
 
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.ScoreboardUtils
@@ -29,7 +29,7 @@ object AutoRejoin : Module(
             TablistUtils.find(prototypeMarker) != null
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (rejoining && event.unformattedMessage == "Welcome to Hypixel SkyBlock!") {
             runAfterServerTicks(100){
                 rejoining = false

@@ -1,10 +1,9 @@
 package xyz.vexo.events.impl
 
-import xyz.vexo.events.CancellableEvent
+import xyz.vexo.events.Event
 
 /**
  * Event fired when a chat message is processed by the client.
- * Can be cancelled to prevent the messages from appearing in chat.
  *
  * @param message The message that was processed
  * @param unformattedMessage The message that was processed without formatting
@@ -12,4 +11,4 @@ import xyz.vexo.events.CancellableEvent
 class ChatMessageEvent(
     val message: String,
     val unformattedMessage: String
-) : CancellableEvent()
+) : Event()
