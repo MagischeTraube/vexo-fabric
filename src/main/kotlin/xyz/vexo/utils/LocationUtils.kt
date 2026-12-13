@@ -3,7 +3,9 @@ package xyz.vexo.utils
 import kotlin.jvm.optionals.getOrNull
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket
+import xyz.vexo.Vexo.mc
 import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.MineshaftDetectedEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.events.impl.WorldJoinEvent
@@ -177,6 +179,15 @@ object LocationUtils {
         val params = packet.parameters.getOrNull() ?: return
         val text = (params.playerPrefix.string + params.playerSuffix.string).removeFormatting()
         detectRun(text)?.let { lastSeenRun = it }
-        MineshaftType.fromText(text)?.let { lastSeenMineshaft = it }
+        MineshaftType.fromText(text)?.let {
+            if (it == lastSeenMineshaft) return
+            lastSeenMineshaft = it
+            announceMineshaft()
+        }
+    }
+
+    private fun announceMineshaft() {
+        if (mineshaftType == null) return
+        mc.execute { mineshaftType?.let { MineshaftDetectedEvent(it).postAndCatch() } }
     }
 }
