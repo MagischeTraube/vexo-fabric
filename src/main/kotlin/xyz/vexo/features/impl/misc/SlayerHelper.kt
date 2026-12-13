@@ -2,7 +2,7 @@ package xyz.vexo.features.impl.misc
 
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.modMessage
 import kotlin.math.ceil
@@ -36,7 +36,7 @@ object SlayerHelper : Module(
     private val slayerXpRegex = """- Next LVL in ([\d,]+) XP!""".toRegex()
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         val matched = updateSlayerStatistics(event.unformattedMessage)
         if (!matched) return
 

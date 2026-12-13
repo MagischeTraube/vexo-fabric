@@ -1,7 +1,7 @@
 package xyz.vexo.utils
 
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ServerConnectEvent
 
 object PartyUtils {
@@ -24,7 +24,7 @@ object PartyUtils {
     private val nameRegex = Regex("\\b[A-Za-z0-9_]{1,16}\\b")
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent){
+    fun onChat(event: ChatMessageEvent){
         val cleanedMessage = event.unformattedMessage.replace(bracketRegex, "")
             .replace("●", "")
         val relevant = prefixes.any { cleanedMessage.startsWith(it) }

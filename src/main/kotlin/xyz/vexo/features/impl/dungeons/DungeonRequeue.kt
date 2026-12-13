@@ -4,7 +4,7 @@ import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.PartyUtils
 import xyz.vexo.utils.runAfterServerTicks
@@ -46,7 +46,7 @@ object DungeonRequeue : Module(
     var downtime = false
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent){
+    fun onChat(event: ChatMessageEvent){
         if (Regex("""^Party.*!dt""", RegexOption.IGNORE_CASE) matches event.unformattedMessage) {
             sendCommand("pchat downtime request -> canceled auto-requeue for this run")
             downtime = true

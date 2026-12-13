@@ -4,7 +4,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
 import xyz.vexo.events.impl.SackUpdateEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
@@ -156,7 +156,7 @@ object MineshaftUtils {
     fun onLeave(event: ServerLeaveEvent) = reset()
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (!LocationUtils.isIn(Location.Mineshaft)) return
 
         val message = event.unformattedMessage.trim()

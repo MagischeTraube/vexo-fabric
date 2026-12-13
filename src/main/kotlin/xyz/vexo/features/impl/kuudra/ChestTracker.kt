@@ -6,7 +6,7 @@ import xyz.vexo.config.ConfigManager
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ClientTickEvent
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.features.Module
@@ -41,7 +41,7 @@ object ChestTracker : Module(
     }
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         val msg = event.unformattedMessage
         when {
             "KUUDRA DOWN" in msg -> {

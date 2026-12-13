@@ -2,7 +2,7 @@ package xyz.vexo.features.impl.chat
 
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessageEvent
+import xyz.vexo.events.impl.ChatMessageCancelEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.Location
 import xyz.vexo.utils.LocationUtils
@@ -116,7 +116,7 @@ object ChatCleaner : Module(
         )
 
     @EventHandler
-    fun onChat(event: ChatMessageEvent) {
+    fun onChat(event: ChatMessageCancelEvent) {
         val message = event.unformattedMessage
 
         if (checks.any { (enabled, regexList) -> enabled && regexList.any { it.containsMatchIn(message) } }) {

@@ -1,7 +1,7 @@
 package xyz.vexo.features.impl.dungeons
 
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
@@ -21,7 +21,7 @@ object PadTimer : Module(
     )
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (!padTimerTriggered && padTimer.any { it.containsMatchIn(event.message) }) {
             padTimerTriggered = true
             serverTicks = 55

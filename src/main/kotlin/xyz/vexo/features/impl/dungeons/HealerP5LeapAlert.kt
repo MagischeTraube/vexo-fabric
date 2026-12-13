@@ -3,7 +3,7 @@ package xyz.vexo.features.impl.dungeons
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
@@ -35,7 +35,7 @@ object HealerP5LeapAlert : Module(
     var notifiedAll = false
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (event.unformattedMessage == "[BOSS] Necron: Let's make some space!") { inP5 = true }
     }
 

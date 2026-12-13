@@ -3,7 +3,7 @@ package xyz.vexo.features.impl.dungeons
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.features.Module
 
@@ -33,7 +33,7 @@ object StormPillarTimer : Module(
     private var ticks = 0
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         if (event.unformattedMessage != "[BOSS] Storm: Oof" &&
             event.unformattedMessage != "[BOSS] Storm: Ouch, that hurt!") return
         ticks = 20

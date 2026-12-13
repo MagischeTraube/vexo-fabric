@@ -1,7 +1,7 @@
 package xyz.vexo.utils
 
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.impl.dungeons.DungeonSplits
@@ -51,7 +51,7 @@ object SplitsManager {
     @Volatile private var gateDestroyed = false
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
+    fun onChat(event: ChatMessageEvent) {
         val message = event.unformattedMessage
         if (message == "Starting in 1 second.") return startRun()
         onSplitMessage(message)
