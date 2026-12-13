@@ -6,7 +6,6 @@ import com.google.gson.JsonParser
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.components.ChatComponent
-import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.network.chat.Component
 import xyz.vexo.Vexo
 import xyz.vexo.config.impl.BooleanSetting
@@ -17,7 +16,6 @@ import xyz.vexo.mixin.ChatComponentAccessor
 import xyz.vexo.utils.logError
 import xyz.vexo.utils.removeFormatting
 import java.io.File
-import java.util.function.Consumer
 
 /** Stacks repeated chat messages into one line with a counter. */
 object ChatStacking : Module(
@@ -72,7 +70,8 @@ object ChatStacking : Module(
         options = listOf(BRACKETS_ROUND, BRACKETS_SQUARE, BRACKETS_NONE)
     ).apply { dependsOn { showCounter } }
 
-    private class Stack(val count: Int, val time: Long, val index: Long, val message: GuiMessage?)
+
+    private class Stack(val count: Int, val time: Long, val index: Long, val display: Component?)
 
     private const val MAX_TRACKED = 2000
 
@@ -92,12 +91,12 @@ object ChatStacking : Module(
     }
 
     @JvmStatic
-    fun handle(chat: ChatComponent, message: Component, add: Consumer<Component>): Boolean {
-        if (!enabled) return false
+    fun compact(chat: ChatComponent, message: Component): Component {
+        if (!enabled) return message
         messageCounter++
 
         val key = message.string.removeFormatting().trim()
-        if (key.isEmpty() || separatorRegex.matches(key)) return false
+        if (key.isEmpty() || separatorRegex.matches(key)) return message
 
         val accessor = chat as ChatComponentAccessor
         val now = System.currentTimeMillis()
@@ -112,11 +111,8 @@ object ChatStacking : Module(
             Component.empty().append(message).append(Component.literal(" ${counterText(count)}").withStyle(ChatFormatting.GRAY))
         } else message
 
-        add.accept(display)
-
-        val added = accessor.vexoAllMessages().firstOrNull()?.takeIf { it.content() === display }
-        stacks[key] = Stack(count, now, messageCounter, added)
-        return true
+        stacks[key] = Stack(count, now, messageCounter, display)
+        return display
     }
 
     private fun counterText(count: Int) = when (brackets) {
@@ -133,7 +129,7 @@ object ChatStacking : Module(
 
     private fun removePrevious(accessor: ChatComponentAccessor, stack: Stack, key: String) {
         val all = accessor.vexoAllMessages()
-        val index = stack.message?.let { ref -> all.indexOfFirst { it === ref } }?.takeIf { it >= 0 }
+        val index = stack.display?.let { ref -> all.indexOfFirst { it.content() === ref } }?.takeIf { it >= 0 }
             ?: all.indexOfFirst { it.content().string.removeFormatting().trim().replace(stackSuffixRegex, "") == key }
         if (index < 0) return
 
@@ -180,7 +176,7 @@ object ChatStacking : Module(
                     count = obj.get("count").asInt,
                     time = obj.get("time").asLong,
                     index = obj.get("index").asLong,
-                    message = null
+                    display = null
                 )
             }
         } catch (e: Exception) {
