@@ -24,12 +24,6 @@ class UIItem @JvmOverloads constructor(
         }
     }
 
-    override fun draw(matrixStack: UMatrixStack) {
-        beforeDrawCompat(matrixStack)
-        enqueueItem()
-        super.draw(matrixStack)
-    }
-
     override fun extractComponent(extractor: ElementaExtractor) {
         enqueueItem()
     }
