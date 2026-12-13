@@ -4,6 +4,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.ActionBarEvent
 import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.PacketReceiveEvent
 import xyz.vexo.events.impl.SackUpdateEvent
@@ -168,12 +169,19 @@ object MineshaftUtils {
 
         if (fortunateFreezingRegex.matches(message)) {
             fortunateFreezingActive = true
-            return
         }
+    }
+
+    @EventHandler
+    fun onActionBar(event: ActionBarEvent) {
+        if (!LocationUtils.isIn(Location.Mineshaft)) return
+
+        val message = event.unformattedText.trim()
 
         val match = combatXpRegex.find(message)?.value ?: return
 
         if (match == lastCombatXp) return
+
         lastCombatXp = match
         mineshaftMobKills++
     }
