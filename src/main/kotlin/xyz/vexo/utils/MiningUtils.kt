@@ -2,7 +2,7 @@ package xyz.vexo.utils
 
 import kotlin.math.roundToInt
 import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessagePacketEvent
+import xyz.vexo.events.impl.ActionBarEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 
@@ -38,8 +38,8 @@ object MiningUtils {
     fun onLeave(event: ServerLeaveEvent) = reset()
 
     @EventHandler
-    fun onChat(event: ChatMessagePacketEvent) {
-        val match = drillFuelRegex.find(event.unformattedMessage) ?: return
+    fun onActionBar(event: ActionBarEvent) {
+        val match = drillFuelRegex.find(event.unformattedText) ?: return
 
         val current = parseAmount(match.groupValues[1]) ?: return
         val max = parseAmount(match.groupValues[2]) ?: return
