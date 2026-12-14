@@ -131,7 +131,7 @@ object ScreenshotHud {
         cropToSelection: Boolean,
         copyToClipboard: Boolean = ScreenshotActions.autoCopyToClipboard
     ) {
-        if (ScreenshotActions.saveMode.getCurrentValue() == "Never") return
+        if (ScreenshotActions.saveMode == ScreenshotActions.SaveMode.NEVER) return
         val originalImage = image ?: return
         val guiScale = mc.window.guiScale
         val gameDirectory = mc.gameDirectory
@@ -142,7 +142,8 @@ object ScreenshotHud {
         val rectsToDraw = ArrayList(drawnRectangles)
         val currentSelection = selection
         val outputFile = ScreenshotFileUtil.createScreenshotFile(gameDirectory)
-        val shouldSaveUnedited = ScreenshotActions.saveMode.getCurrentValue() == "Always" && cropToSelection
+        val shouldSaveUnedited =
+            ScreenshotActions.saveMode == ScreenshotActions.SaveMode.ALWAYS && cropToSelection
 
         if (screen is ScreenshotScreen) screen.onClose()
         ScreenshotActions.displayScreenshotHud = false

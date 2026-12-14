@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvents
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.events.EventHandler
@@ -49,11 +50,17 @@ object BackboneAlert : Module(
         defaultScale = REND_TEXT_SCALE
     )
 
+    private enum class RendColor(
+        override val displayName: String
+    ): SelectorOption {
+        GREEN("Green"),
+        RED("Red")
+    }
+
     private val rendColor by SelectorSetting(
-        "REND Farbe",
-        "Farbe der großen REND NOW Anzeige",
-        default = "Grün",
-        options = listOf("Grün", "Rot")
+        "REND Color",
+        "Color of the large REND NOW display",
+        default = RendColor.GREEN
     )
 
     private var wasRendActive = false
@@ -77,12 +84,10 @@ object BackboneAlert : Module(
         pose.translate(hud.x.toFloat(), hud.y.toFloat())
         pose.scale(hud.scale, hud.scale)
 
-        // The bar only shows progress now; the "REND NOW" alert lives in the separate overlay below.
         renderProgressBar(ctx)
 
         pose.popMatrix()
 
-        // Separate, larger overlay that screams "REND NOW" the moment the window opens.
         if (BonemerangRendTracker.isRendActive()) renderRendOverlay(ctx)
     }
 
@@ -90,13 +95,14 @@ object BackboneAlert : Module(
         val pose = ctx.pose()
         pose.pushMatrix()
         pose.translate(rendHud.x.toFloat(), rendHud.y.toFloat())
-        // Scale is baked into the HUD's default scale (REND_TEXT_SCALE) so the move-GUI preview matches.
         pose.scale(rendHud.scale, rendHud.scale)
 
-        // Pulse the alpha so the big alert is impossible to miss.
         val pulse = (Math.sin(System.currentTimeMillis() / 90.0) * 0.5 + 0.5).toFloat()
         val alpha = (0xBB + (0x44 * pulse)).toInt() and 0xFF
-        val rgb = if (rendColor == "Rot") 0xFF5555 else 0x55FF55
+        val rgb = when (rendColor) {
+            RendColor.GREEN -> 0x55FF55
+            RendColor.RED -> 0xFF5555
+        }
         val color = (alpha shl 24) or rgb
 
         val label = Component.literal("REND NOW").withStyle { it.withBold(true) }

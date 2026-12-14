@@ -210,12 +210,23 @@ object ScreenshotInputHandler {
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 if (ScreenshotHud.selectionIsConfirmed) {
                     when (ScreenshotActions.enterAction) {
-                        "Save Selection"        -> ScreenshotHud.saveScreenshot(screen, cropToSelection = true,  copyToClipboard = false)
-                        "Save Selection + Copy" -> ScreenshotHud.saveScreenshot(screen, cropToSelection = true,  copyToClipboard = true)
-                        "Save Full"             -> ScreenshotHud.saveScreenshot(screen, cropToSelection = false, copyToClipboard = false)
-                        "Save Full + Copy"      -> ScreenshotHud.saveScreenshot(screen, cropToSelection = false, copyToClipboard = true)
-                        "Copy Selection"        -> ScreenshotHud.copyWithoutSaving(screen, cropToSelection = true)
-                        "Copy Full"             -> ScreenshotHud.copyWithoutSaving(screen, cropToSelection = false)
+                        ScreenshotActions.EnterAction.SAVE_SELECTION ->
+                            ScreenshotHud.saveScreenshot(screen, cropToSelection = true, copyToClipboard = false)
+
+                        ScreenshotActions.EnterAction.SAVE_SELECTION_COPY ->
+                            ScreenshotHud.saveScreenshot(screen, cropToSelection = true, copyToClipboard = true)
+
+                        ScreenshotActions.EnterAction.SAVE_FULL ->
+                            ScreenshotHud.saveScreenshot(screen, cropToSelection = false, copyToClipboard = false)
+
+                        ScreenshotActions.EnterAction.SAVE_FULL_COPY ->
+                            ScreenshotHud.saveScreenshot(screen, cropToSelection = false, copyToClipboard = true)
+
+                        ScreenshotActions.EnterAction.COPY_SELECTION ->
+                            ScreenshotHud.copyWithoutSaving(screen, cropToSelection = true)
+
+                        ScreenshotActions.EnterAction.COPY_FULL ->
+                            ScreenshotHud.copyWithoutSaving(screen, cropToSelection = false)
                     }
                 }
                 false

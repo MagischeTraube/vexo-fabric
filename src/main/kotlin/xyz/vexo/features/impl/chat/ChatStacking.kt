@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.network.chat.Component
 import xyz.vexo.Vexo
 import xyz.vexo.config.impl.BooleanSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.features.Module
@@ -28,11 +29,19 @@ object ChatStacking : Module(
     private const val MODE_TIME = "Based on Time"
     private const val MODE_MESSAGES = "Based on Messages"
 
-    private val mode by SelectorSetting(
+    private enum class StackMode(
+        override val displayName: String
+    ): SelectorOption {
+        INDEFINITELY("Indefinitely"),
+        SESSION("This Session"),
+        TIME("Based on Time"),
+        MESSAGES("Based on Messages")
+    }
+
+    private val stackMode by SelectorSetting(
         name = "Stack Mode",
         description = "When a repeated message should still be stacked onto the previous one",
-        default = MODE_SESSION,
-        options = listOf(MODE_INDEFINITELY, MODE_SESSION, MODE_TIME, MODE_MESSAGES)
+        default = StackMode.SESSION
     )
 
     private val timeWindow by SliderSetting(
@@ -42,7 +51,7 @@ object ChatStacking : Module(
         min = 1.0,
         max = 60.0,
         increment = 1.0
-    ).apply { dependsOn { mode == MODE_TIME } }
+    ).apply { dependsOn { stackMode == StackMode.TIME } }
 
     private val messageWindow by SliderSetting(
         name = "Message Window",
@@ -51,11 +60,7 @@ object ChatStacking : Module(
         min = 10.0,
         max = 1000.0,
         increment = 10.0
-    ).apply { dependsOn { mode == MODE_MESSAGES } }
-
-    private const val BRACKETS_ROUND = "Round (x2)"
-    private const val BRACKETS_SQUARE = "Square [x2]"
-    private const val BRACKETS_NONE = "None x2"
+    ).apply { dependsOn { stackMode == StackMode.MESSAGES } }
 
     private val showCounter by BooleanSetting(
         name = "Show Counter",
@@ -63,12 +68,21 @@ object ChatStacking : Module(
         default = true
     )
 
+    private enum class CounterBrackets(
+        override val displayName: String
+    ): SelectorOption {
+        ROUND("Round (x2)"),
+        SQUARE("Square [x2]"),
+        NONE("None x2")
+    }
+
     private val brackets by SelectorSetting(
         name = "Counter Brackets",
         description = "How the counter is wrapped",
-        default = BRACKETS_ROUND,
-        options = listOf(BRACKETS_ROUND, BRACKETS_SQUARE, BRACKETS_NONE)
-    ).apply { dependsOn { showCounter } }
+        default = CounterBrackets.ROUND
+    ).apply {
+        dependsOn { showCounter }
+    }
 
 
     private class Stack(val count: Int, val time: Long, val index: Long, val display: Component?)
@@ -116,14 +130,14 @@ object ChatStacking : Module(
     }
 
     private fun counterText(count: Int) = when (brackets) {
-        BRACKETS_SQUARE -> "[x$count]"
-        BRACKETS_NONE -> "x$count"
-        else -> "(x$count)"
+        CounterBrackets.SQUARE -> "[x$count]"
+        CounterBrackets.NONE -> "x$count"
+        CounterBrackets.ROUND -> "(x$count)"
     }
 
-    private fun isWithinWindow(stack: Stack, now: Long): Boolean = when (mode) {
-        MODE_TIME -> now - stack.time <= timeWindow.toLong() * 60_000L
-        MODE_MESSAGES -> messageCounter - stack.index <= messageWindow.toLong()
+    private fun isWithinWindow(stack: Stack, now: Long): Boolean = when (stackMode) {
+        StackMode.TIME -> now - stack.time <= timeWindow.toLong() * 60_000L
+        StackMode.MESSAGES -> messageCounter - stack.index <= messageWindow.toLong()
         else -> true
     }
 
@@ -138,7 +152,7 @@ object ChatStacking : Module(
 
     @JvmStatic
     fun onDisconnect() {
-        if (mode == MODE_SESSION) stacks.clear()
+        if (stackMode == StackMode.SESSION) stacks.clear()
         save()
     }
 
@@ -168,7 +182,7 @@ object ChatStacking : Module(
             if (!file.exists()) return
             val root = JsonParser.parseString(file.readText()).asJsonObject
             messageCounter = root.get("counter")?.asLong ?: 0L
-            if (mode == MODE_SESSION) return
+            if (stackMode == StackMode.SESSION) return
 
             root.getAsJsonArray("stacks")?.forEach { element ->
                 val obj = element.asJsonObject
