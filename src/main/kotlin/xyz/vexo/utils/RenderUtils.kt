@@ -4,17 +4,22 @@ import java.awt.Color
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.network.chat.Component
-import net.minecraft.world.phys.AABB
+import net.minecraft.util.ARGB
 import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.shapes.BooleanOp
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.phys.shapes.VoxelShape
 import org.joml.Matrix3x2f
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.Slot
 import xyz.vexo.Vexo.mc
+import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
 
 enum class LabelPosition { ABOVE, BELOW, LEFT, RIGHT, ON_ITEM }
@@ -214,107 +219,109 @@ fun drawLine2D(
 }
 
 /**
- * Creates an AABB from two BlockPos coordinates
+ * Projects a world position to GUI scaled screen coordinates, using the camera of the current frame.
  *
- * @param fromBlock The starting block position
- * @param toBlock The ending block position
- * @return An AABB that encompasses the block area
+ * @param point The world position
+ * @return The screen position, or null if the point is behind the camera or off screen
  */
-fun blockBox(fromBlock: BlockPos, toBlock: BlockPos): AABB {
-    val minX = minOf(fromBlock.x, toBlock.x).toDouble()
-    val minY = minOf(fromBlock.y, toBlock.y).toDouble()
-    val minZ = minOf(fromBlock.z, toBlock.z).toDouble()
+fun worldToScreen(point: Vec3): Pair<Float, Float>? {
+    val camera = mc.gameRenderer.mainCamera()
+    if (point.subtract(camera.position()).toVector3f().dot(camera.forwardVector()) <= 0.05f) return null
 
-    val maxX = maxOf(fromBlock.x, toBlock.x) + 1.0
-    val maxY = maxOf(fromBlock.y, toBlock.y) + 1.0
-    val maxZ = maxOf(fromBlock.z, toBlock.z) + 1.0
+    val ndc = mc.gameRenderer.projectPointToScreen(point)
+    if (ndc.x !in -1.2..1.2 || ndc.y !in -1.2..1.2) return null
 
-    return AABB(
-        minX,
-        minY,
-        minZ,
-        maxX,
-        maxY,
-        maxZ
-    )
+    val screenX = (ndc.x * 0.5 + 0.5) * mc.window.guiScaledWidth
+    val screenY = (0.5 - ndc.y * 0.5) * mc.window.guiScaledHeight
+    return screenX.toFloat() to screenY.toFloat()
 }
 
 /**
- * Draws an outlined 3D box using the world render context
+ * Renders a horizontally centered text label at a world position (visible through walls,
+ * since it is drawn on the HUD).
  *
- * @param box The bounding box to draw
- * @param color The color to use for the outline
- * @param alpha The alpha value (0-255) (default: 255)
+ * @param context The GUI graphics context
+ * @param pos The world position the label is anchored to
+ * @param text The text to render
+ * @param scale The scale factor
+ * @param color The text color
+ * @param yOffset Vertical pixel offset from the projected position
  */
-fun LevelRenderContext.drawBoxOutline(
-    box: AABB,
-    color: Color,
-    alpha: Int = 255
+fun HudRenderEvent.renderWorldText(
+    context: GuiGraphicsExtractor,
+    pos: Vec3,
+    text: String,
+    scale: Float,
+    color: Int = 0xFFFFFFFF.toInt(),
+    yOffset: Float = 0f
 ) {
-    val expanded = box.inflate(0.002)
+    val (sx, sy) = worldToScreen(pos) ?: return
+    renderString(context, text, sx - mc.font.width(text) * scale / 2f, sy + yOffset, scale, color)
+}
 
-    val poseStack = poseStack()
-    val collector = submitNodeCollector()
-
-    val cam = gameRenderer().mainCamera().position()
-
-    poseStack.pushPose()
-    poseStack.translate(
-        -cam.x,
-        -cam.y,
-        -cam.z
-    )
-
-    collector.submitCustomGeometry(
-        poseStack,
-        RenderTypes.lines()
-    ) { pose, buffer ->
-
-        val r = color.red
-        val g = color.green
-        val b = color.blue
-
-        val x0 = expanded.minX.toFloat()
-        val y0 = expanded.minY.toFloat()
-        val z0 = expanded.minZ.toFloat()
-
-        val x1 = expanded.maxX.toFloat()
-        val y1 = expanded.maxY.toFloat()
-        val z1 = expanded.maxZ.toFloat()
-
-        // Bottom
-        buffer.lineVertex(pose, x0, y0, z0, r, g, b, alpha, 1f, 0f, 0f)
-        buffer.lineVertex(pose, x1, y0, z0, r, g, b, alpha, 1f, 0f, 0f)
-        buffer.lineVertex(pose, x1, y0, z0, r, g, b, alpha, 0f, 0f, 1f)
-        buffer.lineVertex(pose, x1, y0, z1, r, g, b, alpha, 0f, 0f, 1f)
-        buffer.lineVertex(pose, x1, y0, z1, r, g, b, alpha, -1f, 0f, 0f)
-        buffer.lineVertex(pose, x0, y0, z1, r, g, b, alpha, -1f, 0f, 0f)
-        buffer.lineVertex(pose, x0, y0, z1, r, g, b, alpha, 0f, 0f, -1f)
-        buffer.lineVertex(pose, x0, y0, z0, r, g, b, alpha, 0f, 0f, -1f)
-
-        // Top
-        buffer.lineVertex(pose, x0, y1, z0, r, g, b, alpha, 1f, 0f, 0f)
-        buffer.lineVertex(pose, x1, y1, z0, r, g, b, alpha, 1f, 0f, 0f)
-        buffer.lineVertex(pose, x1, y1, z0, r, g, b, alpha, 0f, 0f, 1f)
-        buffer.lineVertex(pose, x1, y1, z1, r, g, b, alpha, 0f, 0f, 1f)
-        buffer.lineVertex(pose, x1, y1, z1, r, g, b, alpha, -1f, 0f, 0f)
-        buffer.lineVertex(pose, x0, y1, z1, r, g, b, alpha, -1f, 0f, 0f)
-        buffer.lineVertex(pose, x0, y1, z1, r, g, b, alpha, 0f, 0f, -1f)
-        buffer.lineVertex(pose, x0, y1, z0, r, g, b, alpha, 0f, 0f, -1f)
-
-        // Verticals
-        buffer.lineVertex(pose, x0, y0, z0, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x0, y1, z0, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x1, y0, z0, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x1, y1, z0, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x1, y0, z1, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x1, y1, z1, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x0, y0, z1, r, g, b, alpha, 0f, 1f, 0f)
-        buffer.lineVertex(pose, x0, y1, z1, r, g, b, alpha, 0f, 1f, 0f)
+/**
+ * Merges block shapes into a single world space shape. Faces shared by neighbouring blocks
+ * disappear, so [drawShapeOutline] draws one connected outline around them.
+ *
+ * Merging is expensive compared to drawing, so cache the result.
+ *
+ * @param blocks Block position -> shape of that block (relative to the block)
+ * @return The merged shape
+ */
+fun mergeBlockShapes(blocks: Map<BlockPos, VoxelShape>): VoxelShape =
+    blocks.entries.fold(Shapes.empty()) { merged, (pos, shape) ->
+        Shapes.joinUnoptimized(merged, shape.move(pos), BooleanOp.OR)
     }
 
+/**
+ * Creates an AABB from two block positions
+ *
+ * @param from The first block position
+ * @param to The second block position
+ * @return The AABB
+ */
+fun blockBox(from: BlockPos, to: BlockPos): AABB = AABB(
+    minOf(from.x, to.x).toDouble(), minOf(from.y, to.y).toDouble(), minOf(from.z, to.z).toDouble(),
+    maxOf(from.x, to.x) + 1.0, maxOf(from.y, to.y) + 1.0, maxOf(from.z, to.z) + 1.0
+)
+
+
+/**
+ * Draws the outline of a shape using the world render context
+ *
+ * @param shape The shape in world space
+ * @param color The color to use for the outline
+ * @param alpha The alpha value (0-255) (default: 255)
+ * @param width The line width (default: 3)
+ */
+fun LevelRenderContext.drawShapeOutline(
+    shape: VoxelShape,
+    color: Color,
+    alpha: Int = 255,
+    width: Float = 3f
+) {
+    if (shape.isEmpty || alpha <= 0) return
+
+    val poseStack = poseStack()
+    val cam = levelState().cameraRenderState.pos
+    val renderType = if (alpha == 255) RenderTypes.lines() else RenderTypes.linesTranslucentNoDepthWrite()
+
+    poseStack.pushPose()
+    poseStack.translate(-cam.x, -cam.y, -cam.z)
+    submitNodeCollector().submitShapeOutline(poseStack, shape, renderType, ARGB.color(alpha, color.rgb), width, false)
     poseStack.popPose()
 }
+
+/**
+ * Draws the outline of an AABB using the world render context
+ *
+ * @param box The AABB in world space
+ * @param color The color to use for the outline
+ * @param alpha The alpha value (0-255) (default: 255)
+ * @param width The line width (default: 3)
+ */
+fun LevelRenderContext.drawBoxOutline(box: AABB, color: Color, alpha: Int = 255, width: Float = 3f) =
+    drawShapeOutline(Shapes.create(box.inflate(0.002)), color, alpha, width)
 
 /**
  * Draws a horizontal circle outline (flat on the XZ plane)
@@ -339,7 +346,7 @@ fun LevelRenderContext.drawCircle(
     val poseStack = poseStack()
     val collector = submitNodeCollector()
 
-    val cam = gameRenderer().mainCamera().position()
+    val cam = levelState().cameraRenderState.pos
 
     val cx = center.x - cam.x
     val cy = center.y - cam.y
@@ -401,7 +408,7 @@ fun LevelRenderContext.drawCircle(
  * @param nz The normal z value
  * @param width The line width
  */
-internal fun VertexConsumer.lineVertex(
+private fun VertexConsumer.lineVertex(
     pose: PoseStack.Pose,
     x: Float,
     y: Float,
@@ -413,7 +420,7 @@ internal fun VertexConsumer.lineVertex(
     nx: Float,
     ny: Float,
     nz: Float,
-    width: Float = 3f
+    width: Float
 ) {
     addVertex(pose, x, y, z)
         .setColor(r, g, b, a)

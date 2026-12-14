@@ -9,6 +9,7 @@
 		"ChatComponentMixin",
 		"ChatScreenMixin",
 		"ClientClockManagerMixin",
+		"ClientLevelMixin",
 		"ConnectionMixin",
 		"FluidStateModelSetMixin",
 		"HudMixin",

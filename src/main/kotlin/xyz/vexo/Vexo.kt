@@ -24,6 +24,7 @@ import xyz.vexo.features.impl.chat.*
 import xyz.vexo.features.impl.dungeons.*
 import xyz.vexo.features.impl.kuudra.*
 import xyz.vexo.features.impl.misc.*
+import xyz.vexo.features.impl.mining.*
 import xyz.vexo.utils.*
 import xyz.vexo.features.impl.misc.recipe.RecipeRepository
 
@@ -73,7 +74,7 @@ object Vexo : ClientModInitializer {
 		}
 
 		arrayOf(
-			DungeonScore, DungeonUtils, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
+			DungeonScore, DungeonUtils, FossilData, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
 			PartyUtils, RewarpCommandQueue, SplitsManager, TyfrTrigger
 		).forEach { EventBus.subscribe(it) }
 
@@ -85,6 +86,9 @@ object Vexo : ClientModInitializer {
 			// kuudra
 			AutoKuudraRequeue, BackboneAlert, ChestTracker, EatenTimer, KuudraPartyFinderInfo, KuudraProfitTracker,
 			KuudraSplits, SoloDetector,
+
+			// mining
+			FossilHighlight,
 
 			// misc
 			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, ScreenshotActions,
