@@ -6,6 +6,7 @@ package xyz.vexo.features
 enum class Category(val displayName: String) {
     DUNGEONS("Dungeons"),
     KUUDRA("Kuudra"),
+    MINING("Mining"),
     CHAT("Chat"),
     MISC("Misc");
 
