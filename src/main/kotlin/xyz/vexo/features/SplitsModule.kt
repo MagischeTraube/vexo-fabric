@@ -6,6 +6,7 @@ import java.awt.Color
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.HudSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.hud.MoveActiveHudsGui
@@ -33,29 +34,26 @@ abstract class SplitsModule(
 ) : Module(name, description, toggled = false, legacyNames = listOf("Splits")) {
 
     /** What a HUD column shows. [sample] is the widest typical text, used as minimum width so columns don't jitter. */
-    protected enum class Column(val label: String, val sample: String) {
+    protected enum class Column(
+        override val displayName: String,
+        val sample: String
+    ): SelectorOption {
         NONE("None", ""),
         TIME("Time", "59m 59.99s"),
         TICK_TIME("Tick Time", "99m 59.99s"),
         LAG_LOST("Lag Lost", "+99.9s"),
         PB_DIFF("PB Diff", "+9.99s"),
         PB("PB", "59m 59.99s");
-
-        companion object {
-            fun of(label: String) = entries.firstOrNull { it.label == label } ?: NONE
-        }
     }
 
-    private enum class ColorScheme(val label: String) {
+    private enum class ColorScheme(
+        override val displayName: String
+    ): SelectorOption {
         ODIN("Odin"),
         DYNAMIC_PB("Dynamic (PB)"),
         DYNAMIC_TARGET("Dynamic (Target)"),
         CUSTOM("Custom"),
         VEXO("Vexo");
-
-        companion object {
-            fun of(label: String) = entries.firstOrNull { it.label == label } ?: VEXO
-        }
     }
 
     /**
@@ -115,7 +113,6 @@ abstract class SplitsModule(
         const val DYN_RED_AT = 0.15f
 
         val EMPTY_CELL = Cell("", 0xFFFFFF)
-        val columnOptions = Column.entries.map { it.label }
         const val COLUMN_DESCRIPTION =
             "Time: real time. Tick Time: server ticks, ignores lag. Lag Lost: real time minus tick time. PB Diff: how far above / below your PB"
     }
@@ -126,16 +123,15 @@ abstract class SplitsModule(
         defaultText = name
     )
 
-    private val column1 by SelectorSetting("Column 1", COLUMN_DESCRIPTION, Column.TIME.label, columnOptions)
-    private val column2 by SelectorSetting("Column 2", COLUMN_DESCRIPTION, Column.TICK_TIME.label, columnOptions)
-    private val column3 by SelectorSetting("Column 3", COLUMN_DESCRIPTION, Column.PB_DIFF.label, columnOptions)
+    private val column1 by SelectorSetting("Column 1", COLUMN_DESCRIPTION, Column.TIME)
+    private val column2 by SelectorSetting("Column 2", COLUMN_DESCRIPTION, Column.TICK_TIME)
+    private val column3 by SelectorSetting("Column 3", COLUMN_DESCRIPTION, Column.PB_DIFF)
 
     private val colorScheme by SelectorSetting(
         name = "Color Scheme",
         description = "Vexo: default colors. Odin: classic colors. Dynamic: split names and times turn green, yellow or red depending on your PB" +
-            (if (hasTargets) " / target" else "") + ". Custom: pick every color yourself",
-        default = ColorScheme.VEXO.label,
-        options = ColorScheme.entries.filter { hasTargets || it != ColorScheme.DYNAMIC_TARGET }.map { it.label }
+                (if (hasTargets) " / target" else "") + ". Custom: pick every color yourself",
+        default = ColorScheme.VEXO
     )
 
     private fun customColor(name: String, description: String, default: Int) = ColorSetting(
@@ -143,7 +139,7 @@ abstract class SplitsModule(
         description = description,
         default = Color(default),
         allowAlpha = false
-    ).apply { dependsOn { ColorScheme.of(colorScheme) == ColorScheme.CUSTOM } }
+    ).apply { dependsOn { colorScheme == ColorScheme.CUSTOM } }
 
     private val customLabel = customColor("Split Names", "Names of the splits", VEXO.label!!)
     private val customTime = customColor("Time", "Times of finished splits", VEXO.time)
@@ -202,9 +198,11 @@ abstract class SplitsModule(
     protected open fun extraSummaryLines(columns: List<Column>, p: Palette): List<Line> = emptyList()
     protected open fun extraSummaryNames(): List<String> = emptyList()
 
-    private fun activeColumns(): List<Column> = listOf(column1, column2, column3).map(Column::of).filter { it != Column.NONE }
+    private fun activeColumns(): List<Column> =
+        listOf(column1, column2, column3)
+            .filter { it != Column.NONE }
 
-    private fun palette(): Palette = when (ColorScheme.of(colorScheme)) {
+    private fun palette(): Palette = when (colorScheme) {
         ColorScheme.ODIN, ColorScheme.DYNAMIC_PB, ColorScheme.DYNAMIC_TARGET -> ODIN
         ColorScheme.CUSTOM -> Palette(
             label = customLabel.getRGB() and 0xFFFFFF,
@@ -239,9 +237,8 @@ abstract class SplitsModule(
         fun millis(store: PersonalBest?, name: String): Long? = store?.get(name)?.let { (it * 1000).toLong() }
         fun segmentOf(row: SplitRow) = Segment(row, millis(pb, row.name), millis(targets, row.name))
 
-        val scheme = ColorScheme.of(colorScheme)
         // Dynamic color for a row's name and time, or null to use the palette.
-        fun dynamic(segment: Segment): Int? = when (scheme) {
+        fun dynamic(segment: Segment): Int? = when (colorScheme) {
             ColorScheme.DYNAMIC_PB -> dynamicColor(segment.row, segment.pb, DYN_GOLD)
             ColorScheme.DYNAMIC_TARGET -> dynamicColor(segment.row, segment.target, DYN_GREEN)
             else -> null

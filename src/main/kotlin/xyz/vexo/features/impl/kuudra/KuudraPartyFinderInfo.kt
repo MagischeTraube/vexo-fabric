@@ -9,6 +9,7 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
 import xyz.vexo.Vexo
 import xyz.vexo.config.impl.BooleanSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessageEvent
@@ -33,17 +34,20 @@ object KuudraPartyFinderInfo : Module(
         default = true
     )
 
+    private enum class KuudraTier(
+        override val displayName: String
+    ): SelectorOption {
+        BASIC("Basic"),
+        HOT("Hot"),
+        BURNING("Burning"),
+        FIERY("Fiery"),
+        INFERNAL("Infernal")
+    }
+
     private val selectedTier by SelectorSetting(
         "Kuudra Tier",
         "Which Kuudra tier should be displayed",
-        default = "Infernal",
-        options = listOf(
-            "Basic",
-            "Hot",
-            "Burning",
-            "Fiery",
-            "Infernal"
-        )
+        default = KuudraTier.INFERNAL
     )
 
     private val debugPrefetch by BooleanSetting(
@@ -157,7 +161,7 @@ object KuudraPartyFinderInfo : Module(
             else -> if (stats.isError) {
                 " §c[?]"
             } else {
-                val runs = stats.runs[selectedTier.lowercase()] ?: 0
+                val runs = stats.runs[selectedTier.name.lowercase()] ?: 0
 
                 " §8| §dRuns §f${"%,d".format(runs)}" +
                         " §8· §aC: §f${stats.cataLevel}" +

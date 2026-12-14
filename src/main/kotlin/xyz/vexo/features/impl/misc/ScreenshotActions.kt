@@ -10,17 +10,25 @@ import xyz.vexo.Vexo.mc
 import xyz.vexo.features.impl.misc.screenshots.ScreenshotHud
 import xyz.vexo.features.impl.misc.screenshots.ScreenshotScreen
 import xyz.vexo.config.impl.KeybindSetting
+import xyz.vexo.config.impl.SelectorOption
 
 object ScreenshotActions : Module(
     name = "Screenshot Actions",
     description = "Adds actions to screenshot messages in the chat",
     toggled = false
 ) {
-    val saveMode = SelectorSetting(
+    enum class SaveMode(
+        override val displayName: String
+    ): SelectorOption {
+        ALWAYS("Always"),
+        ONLY_EDITED("Only Edited"),
+        NEVER("Never")
+    }
+
+    val saveMode by SelectorSetting(
         "Save Mode",
         description = "Whether to save screenshots at all",
-        default = "Always",
-        options = listOf("Always", "Only Edited", "Never")
+        default = SaveMode.ALWAYS
     )
 
     val autoCopyToClipboard by BooleanSetting(
@@ -35,18 +43,21 @@ object ScreenshotActions : Module(
         default = true
     )
 
+    enum class EnterAction(
+        override val displayName: String
+    ) : SelectorOption {
+        SAVE_SELECTION("Save Selection"),
+        SAVE_SELECTION_COPY("Save Selection + Copy"),
+        SAVE_FULL("Save Full"),
+        SAVE_FULL_COPY("Save Full + Copy"),
+        COPY_SELECTION("Copy Selection"),
+        COPY_FULL("Copy Full")
+    }
+
     val enterAction by SelectorSetting(
         "Enter Action",
         description = "Which action is triggered when pressing Enter in the screenshot HUD",
-        default = "Save Selection",
-        options = listOf(
-            "Save Selection",
-            "Save Selection + Copy",
-            "Save Full",
-            "Save Full + Copy",
-            "Copy Selection",
-            "Copy Full"
-        )
+        default = EnterAction.SAVE_SELECTION
     )
 
     val screenshotKeybind by KeybindSetting(

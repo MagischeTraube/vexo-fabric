@@ -14,6 +14,7 @@ import xyz.vexo.clickgui.components.ClickGuiColor
 import xyz.vexo.clickgui.theme.Theme
 import java.awt.Color
 import xyz.vexo.config.impl.BooleanSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.features.Module
 import xyz.vexo.mixin.ChatComponentAccessor
@@ -33,11 +34,20 @@ object ChatCopy : Module(
     description = "Right-click a chat message to copy it, with or without time and color codes",
     toggled = false
 ) {
+    private enum class TimestampFormat(
+        override val displayName: String,
+        val pattern: String
+    ): SelectorOption {
+        HH_MM_SS("HH:mm:ss", "HH:mm:ss"),
+        HH_MM("HH:mm", "HH:mm"),
+        DD_MM_YYYY_HH_MM_SS("dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy HH:mm:ss"),
+        HH_MM_SS_12H("hh:mm:ss a", "hh:mm:ss a")
+    }
+
     private val timestampFormat by SelectorSetting(
         name = "Timestamp Format",
         description = "Format of the time when copying with timestamp",
-        default = "HH:mm:ss",
-        options = listOf("HH:mm:ss", "HH:mm", "dd.MM.yyyy HH:mm:ss", "hh:mm:ss a")
+        default = TimestampFormat.HH_MM_SS
     )
 
     private val copyFeedback by BooleanSetting(
@@ -215,7 +225,7 @@ object ChatCopy : Module(
             val time = timeOf(message)
             val stamp = time?.let {
                 runCatching {
-                    DateTimeFormatter.ofPattern(timestampFormat).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
+                    DateTimeFormatter.ofPattern(timestampFormat.pattern).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
                 }.getOrNull()
             } ?: "??:??:??"
             "[$stamp] $text"

@@ -11,21 +11,23 @@ import xyz.vexo.clickgui.gpx
 import xyz.vexo.clickgui.guiScale
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.colorTo
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 
 /**
- * A component that displays a selector setting as a selector button.
+ * A component that displays an enum-backed selector setting as a selector button.
  *
  * @param setting The selector setting to display.
  * @param onUpdate The callback to call when the selector value changes.
  */
-class SelectorSettingComponent(
-    private val setting: SelectorSetting,
+class SelectorSettingComponent<E>(
+    private val setting: SelectorSetting<E>,
     private val onUpdate: (() -> Unit)? = null
-) : UIContainer() {
+) : UIContainer() where E : Enum<E>, E : SelectorOption {
 
     private var dropdownOpen = false
     private var dropdownContainer: UIContainer? = null
+    private var windowListenerAdded = false
 
     init {
         constrain {
@@ -51,7 +53,7 @@ class SelectorSettingComponent(
             height = 100.percent()
         }.setColor(Theme.card()) childOf selectorButton
 
-        val selectorText = UIText(setting.getCurrentValue()).constrain {
+        val selectorText = UIText(setting.getCurrentValue().displayName).constrain {
             x = CenterConstraint()
             y = CenterConstraint()
             textScale = 1.gpx()
@@ -91,7 +93,7 @@ class SelectorSettingComponent(
                 height = 100.percent()
             }.setColor(if (isActive) Theme.cardActive() else Theme.panelDark()) childOf optionContainer
 
-            UIText(option).constrain {
+            UIText(option.displayName).constrain {
                 x = CenterConstraint()
                 y = CenterConstraint()
                 textScale = 1.gpx()
@@ -103,15 +105,19 @@ class SelectorSettingComponent(
             optionContainer.onMouseLeave {
                 if (option != setting.getCurrentValue()) optionBackground.colorTo(Theme.panelDark())
             }
-            optionContainer.onMouseClick {
+            optionContainer.onMouseClick { event ->
+                event.stopPropagation()
                 setting.updateValue(option)
-                selectorText.setText(option)
+                selectorText.setText(option.displayName)
                 onUpdate?.invoke()
                 closeDropdown()
             }
         }
 
-        Window.of(this).onMouseClick { closeDropdown() }
+        if (!windowListenerAdded) {
+            window.onMouseClick { closeDropdown() }
+            windowListenerAdded = true
+        }
 
         dropdownContainer = dropdown
         dropdownOpen = true

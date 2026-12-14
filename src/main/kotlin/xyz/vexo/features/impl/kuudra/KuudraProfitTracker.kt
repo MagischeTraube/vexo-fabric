@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.events.EventHandler
@@ -69,11 +70,17 @@ object KuudraProfitTracker : Module(
         default = true
     )
 
+    private enum class ValueMode(
+        override val displayName: String
+    ): SelectorOption {
+        ACTUAL("Actual"),
+        EXPECTED("Expected")
+    }
+
     private val valueMode by SelectorSetting(
         "Value Mode",
         "Actual = this chest's contents; Expected = average value from drop chances",
-        default = "Actual",
-        options = listOf("Actual", "Expected")
+        default = ValueMode.ACTUAL
     )
 
     private val showBreakdown by BooleanSetting(
@@ -85,8 +92,7 @@ object KuudraProfitTracker : Module(
     private val breakdownSide by SelectorSetting(
         "Breakdown Side",
         "Which side of the GUI the breakdown panel appears on",
-        default = "Right",
-        options = listOf("Right", "Left", "Auto")
+        default = ChestProfitEngine.BreakdownSide.RIGHT
     ).apply { dependsOn { showBreakdown } }
 
     private val highlightColor = ColorSetting(
@@ -299,7 +305,7 @@ object KuudraProfitTracker : Module(
     fun chestLootNames(stack: ItemStack): List<String> = engine.chestLootNames(stack)
 
     override fun overrideBreakdown(costLines: List<String>, costs: List<Entry>): Breakdown? {
-        if (valueMode != "Expected") return null
+        if (valueMode != ValueMode.EXPECTED) return null
         val table = costLines.firstNotNullOfOrNull { KEY_TIER_REGEX.find(it)?.groupValues?.get(1) }
             ?.let { TIER_TABLES[it] }
             ?: return null

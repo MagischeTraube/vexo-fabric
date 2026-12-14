@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.state.BlockState
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.ColorSetting
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.features.Module
 import xyz.vexo.mixin.ModelManagerAccessor
@@ -20,19 +21,23 @@ object RecolorLava : Module(
     description = "Renders lava as water textures for better visibility in Kuudra",
     toggled = false
 ) {
-    val colorMode = SelectorSetting(
+    enum class ColorMode(override val displayName: String) : SelectorOption {
+        WATER("Water"),
+        COLOR("Color")
+    }
+
+    val colorMode by SelectorSetting(
         "Color Mode",
         "Keep the water tint or apply a custom color",
-        default = "Water",
-        options = listOf("Water", "Color")
+        default = ColorMode.WATER
     ).apply { onChange = { refreshChunks() } }
 
-    val customColor = ColorSetting(
+    val customColor by ColorSetting(
         "Color",
         "Custom tint applied to the lava",
         default = Color(0, 120, 255, 255),
         allowAlpha = false
-    ).dependsOn { colorMode.getCurrentValue() == "Color" }
+    ).dependsOn { colorMode == ColorMode.COLOR }
         .apply { onChange = { refreshChunks() } }
 
     private var cachedIsColor = false
@@ -43,11 +48,13 @@ object RecolorLava : Module(
 
     /** Rebuilds chunks so the recolor applies. */
     override fun onEnable() {
+        super.onEnable()
         refreshChunks()
     }
 
     /** Rebuilds chunks so lava reverts to vanilla. */
     override fun onDisable() {
+        super.onDisable()
         refreshChunks()
     }
 
@@ -71,8 +78,8 @@ object RecolorLava : Module(
      * @return the fluid model to render lava with
      */
     fun modelForLava(waterModel: FluidModel, lavaModel: FluidModel): FluidModel {
-        val isColor = colorMode.getCurrentValue() == "Color"
-        val rgb = customColor.getCurrentValue().rgb
+        val isColor = colorMode == ColorMode.COLOR
+        val rgb = customColor.rgb
         cachedModel?.let {
             if (cachedIsColor == isColor && cachedColor == rgb &&
                 cachedWater === waterModel && cachedLava === lavaModel) return it

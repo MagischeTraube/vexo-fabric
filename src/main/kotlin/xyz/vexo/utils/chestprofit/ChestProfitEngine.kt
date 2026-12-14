@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.utils.LabelPosition
 import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.modMessage
@@ -375,6 +376,14 @@ class ChestProfitEngine(private val valuer: Valuer) {
         renderSlotLabel(ctx, leftPos, topPos, slot, formatCoins(profit), position, color)
     }
 
+    enum class BreakdownSide(
+        override val displayName: String
+    ): SelectorOption {
+        RIGHT("Right"),
+        LEFT("Left"),
+        AUTO("Auto")
+    }
+
     /**
      * Draws the breakdown panel beside the GUI using the shared [renderSidePanel] helper.
      *
@@ -393,10 +402,18 @@ class ChestProfitEngine(private val valuer: Valuer) {
         imageWidth: Int,
         screenWidth: Int,
         breakdown: Breakdown,
-        side: String,
+        side: BreakdownSide,
         anyApiError: Boolean = breakdown.hasApiError
     ) {
-        renderSidePanel(ctx, leftPos, topPos, imageWidth, screenWidth, breakdownLines(breakdown, anyApiError), side)
+        renderSidePanel(
+            ctx,
+            leftPos,
+            topPos,
+            imageWidth,
+            screenWidth,
+            breakdownLines(breakdown, anyApiError),
+            side.displayName
+        )
     }
 
     /**
@@ -460,7 +477,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
         highlightColor: Int,
         secondChestColor: Int?,
         showBreakdown: Boolean,
-        breakdownSide: String
+        breakdownSide: BreakdownSide
     ): Map<Slot, Int> {
         val chests = cachedChests(screen)
         if (chests.isEmpty()) return emptyMap()
