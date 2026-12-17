@@ -121,7 +121,7 @@ object FossilData {
             column(-169, 3..4, -191)
         },
 
-        MineshaftType.AQUA_1 to fossil {
+        MineshaftType.AQUA_2 to fossil {
             block(-125, 29, -185)
             column(-125, 32..33, -185)
             block(-124, 33, -185)
