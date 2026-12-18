@@ -6,13 +6,18 @@ import gg.essential.elementa.components.*
 import gg.essential.elementa.constraints.*
 import gg.essential.elementa.dsl.*
 import gg.essential.elementa.effects.OutlineEffect
+import gg.essential.elementa.renderer.ElementaExtractor
 import gg.essential.universal.UKeyboard
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.components.ClickGuiColor
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.ConfigManager
+import xyz.vexo.utils.renderString
 import xyz.vexo.utils.runAfterClientTicks
 import java.awt.Color
+import kotlin.math.roundToInt
 
 /**
  * GUI for moving, scaling, and positioning active HUD elements.
@@ -31,6 +36,13 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
                     }
                 }
             }
+        }
+    }
+
+    override fun initScreen(width: Int, height: Int) {
+        super.initScreen(width, height)
+        ScreenEvents.afterExtract(this).register { _, graphics, _, _, _ ->
+            hudComponents.values.forEach { it.renderTexts(graphics) }
         }
     }
 
@@ -69,6 +81,22 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
         }
     }
 
+    private class HudText(private val content: String) : UIText(content) {
+        override fun extractComponent(extractor: ElementaExtractor) = Unit
+
+        fun render(graphics: GuiGraphicsExtractor) {
+            val pixelsPerUnit = mc.window.guiScale.toFloat()
+            renderString(
+                graphics,
+                content,
+                (getLeft() * pixelsPerUnit).roundToInt() / pixelsPerUnit,
+                (getTop() * pixelsPerUnit).roundToInt() / pixelsPerUnit,
+                getTextScale(),
+                getColor().rgb
+            )
+        }
+    }
+
     /**
      * Draggable component that represents a HUD element.
      */
@@ -77,7 +105,7 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
         private var isDragging = false
         private var dragOffsetX = 0f
         private var dragOffsetY = 0f
-
+        private val texts: List<HudText>
 
         init {
             constrain {
@@ -91,12 +119,12 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
                 ?: hudElement.text.split('\n').mapIndexed { i, line ->
                     PreviewSegment(line, 0, i * LINE_HEIGHT, 0) to ClickGuiColor.WHITE_TEXT_COLOR
                 }
-            val texts = segments.map { (segment, color) ->
-                UIText(segment.text).constrain {
+            texts = segments.map { (segment, color) ->
+                HudText(segment.text).constrain {
                     x = (5 + segment.x * hudElement.scale).pixels()
                     y = (3 + segment.y * hudElement.scale).pixels()
                     textScale = hudElement.scale.pixels()
-                }.setColor(color) childOf this
+                }.apply { setColor(color) } childOf this
             }
 
             enableEffect(OutlineEffect(ClickGuiColor.ACCENT_COLOR, 1f))
@@ -140,6 +168,8 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
             }
 
         }
+
+        fun renderTexts(graphics: GuiGraphicsExtractor) = texts.forEach { it.render(graphics) }
 
         /**
          * Saves the current position back to the HUD setting.
