@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
+import xyz.vexo.config.impl.PriceSettings
 import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.SliderSetting
@@ -28,17 +29,7 @@ object KuudraProfitTracker : Module(
     description = "Shows Croesus chest profit for Kuudra runs",
     toggled = false
 ), ChestProfitEngine.Valuer {
-    private val sellOffer by BooleanSetting(
-        "Sell Offer",
-        "Use Bazaar sell-offer prices instead of insta-sell",
-        default = false
-    )
-
-    private val includeTaxes by BooleanSetting(
-        "Include Taxes",
-        "Subtract AH taxes from the item value",
-        default = true
-    )
+    private val prices = PriceSettings(npcOnlyOption = false)
 
     private val lvl100Kuudra by BooleanSetting(
         "Lvl 100 Kuudra",
@@ -120,7 +111,7 @@ object KuudraProfitTracker : Module(
     ).apply { dependsOn { highlightCroesus } }
 
     override val priceOptions: PriceOptions
-        get() = PriceOptions(sellOffer = sellOffer, includeTaxes = includeTaxes)
+        get() = prices.options
 
     private val KUUDRA_TIER_TITLE = Regex("""Kuudra - (Basic|Hot|Burning|Fiery|Infernal)""")
 

@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.Slot
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
+import xyz.vexo.config.impl.PriceSettings
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.GuiRenderEvent
@@ -24,16 +25,7 @@ object DungeonProfitTracker : Module(
     description = "Shows Croesus chest profit for dungeon runs",
     toggled = false
 ), ChestProfitEngine.Valuer {
-    private val sellOffer by BooleanSetting(
-        "Sell Offer",
-        "Use Bazaar sell-offer prices instead of insta-sell",
-        default = false
-    )
-    private val includeTaxes by BooleanSetting(
-        "Include Taxes",
-        "Subtract AH taxes from the item value",
-        default = true
-    )
+    private val prices = PriceSettings(npcOnlyOption = false)
     private val showBreakdown by BooleanSetting(
         "Show Breakdown",
         "Panel next to the GUI showing how the profit is calculated",
@@ -87,7 +79,7 @@ object DungeonProfitTracker : Module(
     ).apply { dependsOn { highlightCroesus } }
 
     override val priceOptions: PriceOptions
-        get() = PriceOptions(sellOffer = sellOffer, includeTaxes = includeTaxes)
+        get() = prices.options
 
     private val KEY_QTY_REGEX = Regex("""[x×]\s*([\d,]+)""")
 
@@ -171,5 +163,4 @@ object DungeonProfitTracker : Module(
         return ChestProfitEngine.coinEntry(line)
     }
 
-    override fun settingsFingerprint(): String = "$sellOffer|$includeTaxes"
 }

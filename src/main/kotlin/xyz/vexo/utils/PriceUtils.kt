@@ -1,6 +1,5 @@
 package xyz.vexo.utils
 
-import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -9,34 +8,55 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import xyz.vexo.Vexo
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.events.EventBus
 import xyz.vexo.events.impl.PriceDataUpdateEvent
 
 /**
+ * Which price snapshot [PriceUtils.getPrice] reads from.
+ *
+ * @param endpoint API path of the snapshot, relative to [Vexo.VEXO_API].
+ */
+enum class PriceSource(override val displayName: String, val endpoint: String) : SelectorOption {
+    CURRENT("Current", "/prices"),
+    AVERAGE_7D("7 Day Average", "/prices/7dayaverage"),
+    AVERAGE_14D("14 Day Average", "/prices/14dayaverage")
+}
+
+enum class BazaarPrice(override val displayName: String) : SelectorOption {
+    SELL_OFFER("Sell Offer"),
+    INSTA_SELL("Insta Sell")
+}
+
+/**
  * Options that decide which price [PriceUtils.getPrice] returns.
  *
- * @param sellOffer Use the Bazaar sell offer price instead of insta sell.
+ * @param bazaarPrice Use Sell Offer or Insta Sell price for Bazaar items.
  * @param includeTaxes Subtract AH taxes from the lowest BIN.
  * @param npc Always use the NPC sell price instead of Bazaar/Auction.
+ * @param source Use the current price or the 7/14 day average.
  */
 data class PriceOptions(
-    val sellOffer: Boolean = false,
+    val bazaarPrice: BazaarPrice = BazaarPrice.INSTA_SELL,
     val includeTaxes: Boolean = true,
-    val npc: Boolean = false
+    val npc: Boolean = false,
+    val source: PriceSource = PriceSource.CURRENT
 )
 
 object PriceUtils : IInitializable {
     private val gson get() = Vexo.gson
     private val PRICE_DATA_FILE = File(Vexo.configDir, "price_data.json")
 
-    private const val API_URL = "${Vexo.VEXO_API}/prices"
-
     private var lastFetchTime: Long = 0
     private const val FETCH_INTERVAL_MS = 15 * 60 * 1000L
     private const val FORCE_FETCH_INTERVAL_MS = 5 * 60 * 1000L
 
-    private val cachedBazaarData = ConcurrentHashMap<String, BazaarData>()
-    private val cachedAuctionData = ConcurrentHashMap<String, AuctionData>()
+    private data class PriceSnapshot(
+        val bazaar: Map<String, BazaarData> = emptyMap(),
+        val auctions: Map<String, AuctionData> = emptyMap()
+    )
+
+    private val snapshots = ConcurrentHashMap<PriceSource, PriceSnapshot>()
 
     private val fetchMutex = Mutex()
 
@@ -53,8 +73,7 @@ object PriceUtils : IInitializable {
 
     private data class PriceBackup(
         val lastFetchTime: Long,
-        val bazaar: Map<String, BazaarData>?,
-        val auctions: Map<String, AuctionData>?
+        val snapshots: Map<PriceSource, PriceSnapshot>?
     )
 
     override fun init() {
@@ -104,40 +123,8 @@ object PriceUtils : IInitializable {
      * Fetches the prices from the API.
      */
     private suspend fun fetchPrices() {
-        val rootJson = RequestUtils.fetchJsonWithRetry(API_URL, maxRetries = 3)
-            ?: return
-
-        if (!rootJson["success"].asBoolean) return
-
-        val data = rootJson.getAsJsonObject("data") ?: return
-
-        val newBazaarData = ConcurrentHashMap<String, BazaarData>()
-        val newAuctionData = ConcurrentHashMap<String, AuctionData>()
-
-        // Bazaar
-        data.getAsJsonObject("bazaar")?.entrySet()?.forEach { (itemId, element) ->
-            val obj = element.asJsonObject
-            newBazaarData[itemId] = BazaarData(
-                sellOfferPrice = obj.intOrNull("sellOfferPrice"),
-                instaSellPrice = obj.intOrNull("instaSellPrice"),
-                npcPrice = obj.intOrNull("npcPrice")
-            )
-        }
-
-        // Auctions
-        data.getAsJsonObject("auctions")?.entrySet()?.forEach { (itemId, element) ->
-            val obj = element.asJsonObject
-            newAuctionData[itemId] = AuctionData(
-                lowestBin = obj.intOrNull("lowestBin"),
-                npcPrice = obj.intOrNull("npcPrice")
-            )
-        }
-
-        cachedBazaarData.clear()
-        cachedBazaarData.putAll(newBazaarData)
-
-        cachedAuctionData.clear()
-        cachedAuctionData.putAll(newAuctionData)
+        if (!fetchSnapshot(PriceSource.CURRENT)) return
+        PriceSource.entries.filter { it != PriceSource.CURRENT }.forEach { fetchSnapshot(it) }
 
         lastFetchTime = System.currentTimeMillis()
 
@@ -145,32 +132,75 @@ object PriceUtils : IInitializable {
         PriceDataUpdateEvent.postAndCatch()
     }
 
+    /**
+     * Fetches one snapshot and stores it. On failure the previous snapshot is kept.
+     *
+     * @param source The price source to fetch.
+     * @return Whether the snapshot was fetched successfully.
+     */
+    private suspend fun fetchSnapshot(source: PriceSource): Boolean {
+        try {
+            val rootJson = RequestUtils.fetchJsonWithRetry("${Vexo.VEXO_API}${source.endpoint}", maxRetries = 3)
+                ?: return false
+            if (rootJson["success"]?.asBoolean != true) return false
+            val data = rootJson.getAsJsonObject("data") ?: return false
+
+            snapshots[source] = parseSnapshot(data)
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logError(e, this@PriceUtils)
+            return false
+        }
+    }
+
+    private fun parseSnapshot(data: JsonObject): PriceSnapshot {
+        val bazaar = data.getAsJsonObject("bazaar")?.entrySet()?.associate { (itemId, element) ->
+            val obj = element.asJsonObject
+            itemId to BazaarData(
+                sellOfferPrice = obj.intOrNull("sellOfferPrice"),
+                instaSellPrice = obj.intOrNull("instaSellPrice"),
+                npcPrice = obj.intOrNull("npcPrice")
+            )
+        }.orEmpty()
+        val auctions = data.getAsJsonObject("auctions")?.entrySet()?.associate { (itemId, element) ->
+            val obj = element.asJsonObject
+            itemId to AuctionData(lowestBin = obj.intOrNull("lowestBin"), npcPrice = obj.intOrNull("npcPrice"))
+        }.orEmpty()
+        return PriceSnapshot(bazaar, auctions)
+    }
+
     private fun JsonObject.intOrNull(key: String): Int? {
-        val element: JsonElement = get(key) ?: return null
+        val element = get(key) ?: return null
         return if (element.isJsonNull) null else element.asInt
     }
 
     /**
      * Gets the price of an item.
      *
-     * - With [PriceOptions.npc] the NPC price is always used.
-     * - Otherwise Bazaar items use sell-offer or insta-sell, Auction items use the lowest BIN.
-     *
      * @param skyblockID The skyblock ID of the item.
      * @param options Decides which price is used.
      * @return The price of the item, or -1 if there is no matching price.
      */
     fun getPrice(skyblockID: String, options: PriceOptions): Int {
-        val bazaarItem = cachedBazaarData[skyblockID]
+        val current = snapshots[PriceSource.CURRENT] ?: return -1
+        val selected = snapshots[options.source]
+
+        val bazaarItem = current.bazaar[skyblockID]
         if (bazaarItem != null) {
             if (options.npc) return bazaarItem.npcPrice ?: -1
-            return (if (options.sellOffer) bazaarItem.sellOfferPrice else bazaarItem.instaSellPrice) ?: -1
+            fun BazaarData.price() =
+                if (options.bazaarPrice == BazaarPrice.SELL_OFFER) sellOfferPrice else instaSellPrice
+            val selectedPrice = selected?.bazaar?.get(skyblockID)?.price()?.takeIf { it > 0 }
+            return selectedPrice ?: bazaarItem.price() ?: -1
         }
 
-        val auctionItem = cachedAuctionData[skyblockID] ?: return -1
+        val auctionItem = current.auctions[skyblockID] ?: return -1
         if (options.npc) return auctionItem.npcPrice ?: -1
 
-        val bin = auctionItem.lowestBin ?: return -1
+        val selectedBin = selected?.auctions?.get(skyblockID)?.lowestBin?.takeIf { it > 0 }
+        val bin = selectedBin ?: auctionItem.lowestBin ?: return -1
         return if (options.includeTaxes) {
             calculateBinAfterTaxes(bin.toDouble()).toInt()
         } else {
@@ -212,8 +242,7 @@ object PriceUtils : IInitializable {
 
             val backup = PriceBackup(
                 lastFetchTime = lastFetchTime,
-                bazaar = cachedBazaarData.toMap(),
-                auctions = cachedAuctionData.toMap()
+                snapshots = snapshots.toMap()
             )
 
             PRICE_DATA_FILE.writeText(gson.toJson(backup))
@@ -235,12 +264,13 @@ object PriceUtils : IInitializable {
             val type = object : TypeToken<PriceBackup>() {}.type
             val backup: PriceBackup = gson.fromJson(PRICE_DATA_FILE.readText(), type)
 
-            backup.bazaar?.let { cachedBazaarData.putAll(it) }
-            backup.auctions?.let { cachedAuctionData.putAll(it) }
+            val loaded = backup.snapshots ?: return
+            snapshots.putAll(loaded)
             lastFetchTime = backup.lastFetchTime
 
             val minutesAgo = (System.currentTimeMillis() - lastFetchTime) / (60 * 1000)
-            val totalItems = (backup.bazaar?.size ?: 0) + (backup.auctions?.size ?: 0)
+            val current = snapshots[PriceSource.CURRENT]
+            val totalItems = (current?.bazaar?.size ?: 0) + (current?.auctions?.size ?: 0)
             logInfo("Loaded $totalItems cached prices (${minutesAgo}m old)")
         } catch (e: Exception) {
             logError(e, this@PriceUtils)
