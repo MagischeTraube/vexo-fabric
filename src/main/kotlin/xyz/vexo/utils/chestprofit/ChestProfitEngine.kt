@@ -8,8 +8,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
-import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.utils.LabelPosition
+import xyz.vexo.utils.PanelSide
 import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.modMessage
 import xyz.vexo.utils.removeFormatting
@@ -376,14 +376,6 @@ class ChestProfitEngine(private val valuer: Valuer) {
         renderSlotLabel(ctx, leftPos, topPos, slot, formatCoins(profit), position, color)
     }
 
-    enum class BreakdownSide(
-        override val displayName: String
-    ): SelectorOption {
-        RIGHT("Right"),
-        LEFT("Left"),
-        AUTO("Auto")
-    }
-
     /**
      * Draws the breakdown panel beside the GUI using the shared [renderSidePanel] helper.
      *
@@ -393,7 +385,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
      * @param imageWidth width of the GUI, used to place the panel on its right
      * @param screenWidth full screen width, used for the off-screen clip check
      * @param breakdown the priced breakdown to render
-     * @param side "Right", "Left" or "Auto"
+     * @param side side of the GUI the panel is on
      */
     fun renderBreakdown(
         ctx: GuiGraphicsExtractor,
@@ -402,7 +394,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
         imageWidth: Int,
         screenWidth: Int,
         breakdown: Breakdown,
-        side: BreakdownSide,
+        side: PanelSide,
         anyApiError: Boolean = breakdown.hasApiError
     ) {
         renderSidePanel(
@@ -412,7 +404,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
             imageWidth,
             screenWidth,
             breakdownLines(breakdown, anyApiError),
-            side.displayName
+            side
         )
     }
 
@@ -464,7 +456,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
      * @param highlightColor color for the best chest
      * @param secondChestColor color for the second-best chest, or null to skip it entirely
      * @param showBreakdown whether to render the breakdown panel
-     * @param breakdownSide "Right", "Left" or "Auto"
+     * @param breakdownSide side of the GUI the breakdown panel is on
      * @return the slot-to-color map to apply via [onSlotGuiRender]-style highlighting; empty if no chest was found
      */
     fun renderChestGui(
@@ -477,7 +469,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
         highlightColor: Int,
         secondChestColor: Int?,
         showBreakdown: Boolean,
-        breakdownSide: BreakdownSide
+        breakdownSide: PanelSide
     ): Map<Slot, Int> {
         val chests = cachedChests(screen)
         if (chests.isEmpty()) return emptyMap()

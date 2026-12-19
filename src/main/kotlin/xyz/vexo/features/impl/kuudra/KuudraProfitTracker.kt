@@ -16,6 +16,7 @@ import xyz.vexo.events.impl.PriceDataUpdateEvent
 import xyz.vexo.events.impl.SlotGuiRenderEvent
 import xyz.vexo.features.Module
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
+import xyz.vexo.utils.PanelSide
 import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.PriceUtils
 import xyz.vexo.utils.chestprofit.Breakdown
@@ -83,7 +84,7 @@ object KuudraProfitTracker : Module(
     private val breakdownSide by SelectorSetting(
         "Breakdown Side",
         "Which side of the GUI the breakdown panel appears on",
-        default = ChestProfitEngine.BreakdownSide.RIGHT
+        default = PanelSide.RIGHT
     ).apply { dependsOn { showBreakdown } }
 
     private val highlightColor = ColorSetting(
