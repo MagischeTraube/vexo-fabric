@@ -68,7 +68,7 @@ object CorpseLoot {
     /** Dead Man's Chestplate is missing: it has no known weight. */
     private val VANGUARD = CorpseLootTable(
         keyId = "SKELETON_KEY", averageRolls = 6.5, entries = listOf(
-            item("SHATTERED_PENDANT", 1, 5), item("CAGED_WISP", 1, 10), item("FROZEN_SCUTE", 1, 10),
+            item("SHATTERED_LOCKET", 1, 5), item("CAGED_WISP", 1, 10), item("FROZEN_SCUTE", 1, 10),
             item("SKELETON_KEY", 1, 10), item("TUNGSTEN_KEY", 4, 20), item("UMBER_KEY", 4, 20),
             item("TUNGSTEN_PLATE", 1, 30), item("UMBER_PLATE", 1, 30), item("GLACITE_AMALGAMATION", 4, 40),
             item("TUNGSTEN_KEY", 2, 40), item("UMBER_KEY", 2, 40), item("MITHRIL_PLATE", 1, 60),
