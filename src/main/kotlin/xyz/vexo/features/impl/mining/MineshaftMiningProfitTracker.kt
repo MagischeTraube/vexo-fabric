@@ -57,6 +57,14 @@ object MineshaftMiningProfitTracker : Module(
     private const val SCRAP_ID = "SUSPICIOUS_SCRAP"
     private const val GLOSSY_ID = "GLOSSY_GEMSTONE"
 
+    private val DWARVEN_METALS = mapOf(
+        "Enchanted Tungsten" to "ENCHANTED_TUNGSTEN",
+        "Enchanted Umber" to "ENCHANTED_UMBER",
+        "Enchanted Glacite" to "ENCHANTED_GLACITE",
+        "Enchanted Mithril" to "ENCHANTED_MITHRIL",
+        "Enchanted Titanium" to "ENCHANTED_TITANIUM"
+    )
+
     private val corpseHeaderRegex = Regex("""^(LAPIS|UMBER|TUNGSTEN|VANGUARD) CORPSE LOOT!$""")
     private val sackGemRegex = Regex("""^(?:\S+ )?(Rough|Flawed|Fine) (\w+) Gemstones?$""", RegexOption.IGNORE_CASE)
 
@@ -83,12 +91,17 @@ object MineshaftMiningProfitTracker : Module(
     )
 
     private val showGemstones by BooleanSetting("Gemstones", "Gemstones that came into your sacks", true)
+    private val showMetals by BooleanSetting(
+        "Dwarven Metals",
+        "Enchanted Tungsten, Umber, Glacite, Mithril and Titanium that came into your sacks",
+        true
+    )
     private val showGlossy by BooleanSetting("Glossy Gemstones", "Glossy Gemstones that came into your sacks", true)
     private val showScrap by BooleanSetting("Scrap", "Suspicious Scrap that came into your sacks", true)
     private val showCorpses by BooleanSetting("Corpses", "Loot of the corpses you opened minus the keys they used", true)
     private val showMineshaft by BooleanSetting(
         "This Mineshaft",
-        "Profit of the Mineshaft you are in: Gemstones, Glossy Gemstones, Scrap and Corpses, even those turned off above",
+        "Profit of the Mineshaft you are in: Gemstones, Glossy Gemstones, Scrap, Dwarven Metals and Corpses, even those turned off above",
         true
     )
     private val mineshaftSummary by BooleanSetting(
@@ -106,6 +119,8 @@ object MineshaftMiningProfitTracker : Module(
         var glossy = 0
         var scrap = 0
 
+        val metals = HashMap<String, Int>()
+
         val corpseLoot = HashMap<String, Int>()
 
         val keysUsed = HashMap<String, Int>()
@@ -115,6 +130,7 @@ object MineshaftMiningProfitTracker : Module(
             gems.clear()
             glossy = 0
             scrap = 0
+            metals.clear()
             corpseLoot.clear()
             keysUsed.clear()
             corpsesOpened = 0
@@ -163,6 +179,7 @@ object MineshaftMiningProfitTracker : Module(
         modMessage(
             "§6Last Mineshaft: §f${formatCoins(s.total)} §7(Gemstones §f${formatCoins(s.gemCoins)}§7, " +
                     "Glossy §f${formatCoins(s.glossyCoins)}§7, Scrap §f${formatCoins(s.scrapCoins)}§7, " +
+                    "Dwarven Metals §f${formatCoins(s.metalCoins)}§7, " +
                     "Corpses §f${formatCoins(s.corpseCoins)}§7)"
         )
     }
@@ -191,6 +208,10 @@ object MineshaftMiningProfitTracker : Module(
             val name = change.itemName.trim()
             if (name.endsWith("Glossy Gemstone")) {
                 if (change.delta > 0) activeLoots.forEach { it.glossy += change.delta }
+                continue
+            }
+            DWARVEN_METALS[name]?.let { id ->
+                if (change.delta > 0) activeLoots.forEach { it.metals.merge(id, change.delta, Int::plus) }
                 continue
             }
             if (name.endsWith("Suspicious Scrap")) {
@@ -287,6 +308,7 @@ object MineshaftMiningProfitTracker : Module(
      * @property glossyCoins Total value of collected Glossy Gemstones.
      * @property scrap Number of collected Suspicious Scrap.
      * @property scrapCoins Total value of collected Suspicious Scrap.
+     * @property metalCoins Total value of collected Dwarven Metals.
      * @property corpsesOpened Number of corpses opened.
      * @property corpseCoins Net profit from corpse loot after deducting key costs.
      * @property keyCoins Total value of keys used to open corpses.
@@ -298,12 +320,13 @@ object MineshaftMiningProfitTracker : Module(
         val glossyCoins: Double,
         val scrap: Int,
         val scrapCoins: Double,
+        val metalCoins: Double,
         val corpsesOpened: Int,
         val corpseCoins: Double,
         val keyCoins: Double,
         val keyPriceMissing: Boolean
     ) {
-        val total: Double get() = gemCoins + glossyCoins + scrapCoins + corpseCoins
+        val total: Double get() = gemCoins + glossyCoins + scrapCoins + metalCoins + corpseCoins
     }
 
     /**
@@ -312,6 +335,7 @@ object MineshaftMiningProfitTracker : Module(
      */
     private val EXAMPLE = Snapshot(
         gemCoins = 2_400_000.0, glossy = 3, glossyCoins = 3_660_000.0, scrap = 4, scrapCoins = 488_000.0,
+        metalCoins = 315_000.0,
         corpsesOpened = 4, corpseCoins = 1_800_000.0, keyCoins = 3_500_000.0, keyPriceMissing = false
     )
     private const val EXAMPLE_MINESHAFT_COINS = 2_100_000.0
@@ -332,6 +356,7 @@ object MineshaftMiningProfitTracker : Module(
             glossyCoins = loot.glossy * GemstonePrices.sellPrice(GLOSSY_ID, options),
             scrap = loot.scrap,
             scrapCoins = loot.scrap * GemstonePrices.sellPrice(SCRAP_ID, options),
+            metalCoins = loot.metals.entries.sumOf { (id, amount) -> amount * GemstonePrices.sellPrice(id, options) },
             corpsesOpened = loot.corpsesOpened,
             corpseCoins = lootCoins - keyCoins,
             keyCoins = keyCoins,
@@ -349,6 +374,10 @@ object MineshaftMiningProfitTracker : Module(
         if (showGemstones) {
             result += "§dGemstones: §f${formatCoins(s.gemCoins)}"
             total += s.gemCoins
+        }
+        if (showMetals) {
+            result += "§3Dwarven Metals: §f${formatCoins(s.metalCoins)}"
+            total += s.metalCoins
         }
         if (showGlossy) {
             result += "§6Glossy: §f${s.glossy} §7(${formatCoins(s.glossyCoins)})"

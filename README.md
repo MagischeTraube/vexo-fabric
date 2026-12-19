@@ -58,7 +58,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | Feature | Description |
 |---|---|
 | **Mineshaft Guide** | HUD for Glacite Mineshafts: mine or leave, fossil, corpses, scrap chance, mob kills and lantern. Needs a `/vexo miningstats` scan |
-| **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap and corpses, per session and per Mineshaft. Needs the items to go into your sacks |
+| **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap, tungsten, umber and corpses, per session and per Mineshaft. Needs the items to go into your sacks |
 | **Fossil Highlight** | Highlights the fossil blocks in a Mineshaft in a color of your choice |
 | **Lantern Alert** | Reminds you to place a lantern in a Mineshaft and warns before it runs out |
 | **Loadout Swap Reminder** | Reminds you to swap loadouts after entering or leaving a Mineshaft |
