@@ -1,6 +1,7 @@
 package xyz.vexo.utils
 
 import java.awt.Color
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -28,14 +29,15 @@ fun rarityColor(rarity: String?): Color {
  * Formats a coin amount short, e.g. "1.25M", "-310.0k".
  *
  * @param value The coins.
+ * @return The short text, with B, M or k for billions, millions and thousands, and a minus sign for negative amounts.
  */
 fun formatCoins(value: Double): String {
     val a = abs(value)
     val sign = if (value < 0) "-" else ""
     return sign + when {
-        a >= 1e9 -> "%.2fB".format(a / 1e9)
-        a >= 1e6 -> "%.2fM".format(a / 1e6)
-        a >= 1e3 -> "%.1fk".format(a / 1e3)
-        else -> "%.0f".format(a)
+        a >= 1e9 -> "%.2fB".format(Locale.US, a / 1e9)
+        a >= 1e6 -> "%.2fM".format(Locale.US, a / 1e6)
+        a >= 1e3 -> "%.1fk".format(Locale.US, a / 1e3)
+        else -> "%.0f".format(Locale.US, a)
     }
 }
