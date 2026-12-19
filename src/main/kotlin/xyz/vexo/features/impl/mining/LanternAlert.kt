@@ -25,12 +25,12 @@ object LanternAlert : Module(
     private val warnBefore by SliderSetting(
         "Warn Before End (s)",
         "Seconds before the active lantern runs out to warn you. 0 = off",
-        20.0, 0.0, 120.0, 5.0
+        20.0, 0.0, 120.0, 1.0
     )
     private val delay by SliderSetting(
         "Remind After (s)",
         "Seconds without an active lantern before the reminder: after entering a Mineshaft or after the lantern ran out",
-        20.0, 0.0, 300.0, 5.0
+        20.0, 0.0, 300.0, 1.0
     )
     private val onScreen by BooleanSetting("On Screen", "Show the alerts on screen", true)
     private val hud by HudSetting(name = "Move HUD", defaultText = PLACE_TEXT)

@@ -15,13 +15,25 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param standName name of the armor stand without the timer, e.g. "Glacite Lantern" for "Glacite Lantern 298s"
  * @param displayName colored name for HUDs
  * @param fullShaft true if the lantern buffs the whole mineshaft (infinite range there)
+ * @param speed Mining Speed it gives
+ * @param fortune Mining Fortune it gives
+ * @param spread Gemstone Spread it gives
+ * @param coldResistance Cold Resistance it gives
  */
-enum class Lantern(val standName: String, val displayName: String, val fullShaft: Boolean = false) {
-    GOLEMHEART("Golemheart Lantern", "§fGolemheart Lantern"),
-    MITHRIL("Mithril Lantern", "§aMithril Lantern"),
-    TITANIUM("Titanium Lantern", "§9Titanium Lantern"),
-    GLACITE("Glacite Lantern", "§5Glacite Lantern", fullShaft = true),
-    WILL_O_WISP("Will-o'-wisp", "§6§lWill-o'-wisp", fullShaft = true);
+enum class Lantern(
+    val standName: String,
+    val displayName: String,
+    val fullShaft: Boolean = false,
+    val speed: Double = 0.0,
+    val fortune: Double = 0.0,
+    val spread: Double = 0.0,
+    val coldResistance: Double = 0.0
+) {
+    GOLEMHEART("Golemheart Lantern", "§fGolemheart Lantern", speed = 20.0),
+    MITHRIL("Mithril Lantern", "§aMithril Lantern", speed = 40.0, fortune = 10.0),
+    TITANIUM("Titanium Lantern", "§9Titanium Lantern", speed = 60.0, fortune = 15.0),
+    GLACITE("Glacite Lantern", "§5Glacite Lantern", fullShaft = true, speed = 80.0, fortune = 20.0, coldResistance = 5.0),
+    WILL_O_WISP("Will-o'-wisp", "§6§lWill-o'-wisp", fullShaft = true, speed = 100.0, fortune = 25.0, spread = 2.5, coldResistance = 10.0);
 
     companion object {
         fun fromStandName(name: String): Lantern? = entries.firstOrNull { it.standName == name }
