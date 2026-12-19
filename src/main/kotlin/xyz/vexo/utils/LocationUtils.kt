@@ -66,19 +66,34 @@ sealed interface RunLocation {
     data class Kuudra(val tier: Int) : RunLocation
 }
 
-enum class MineshaftType {
-    TOPA_1, TOPA_2,
-    SAPP_1, SAPP_2,
-    AMET_1, AMET_2,
-    AMBE_1, AMBE_2,
-    JADE_1, JADE_2,
-    RUBY_1, RUBY_2, RUBY_C,
-    ONYX_1, ONYX_2, ONYX_C,
-    AQUA_1, AQUA_2, AQUA_C,
-    CITR_1, CITR_2, CITR_C,
-    PERI_1, PERI_2, PERI_C,
-    JASP_1, JASP_C,
-    OPAL_1, OPAL_C,
+/** The crystal layouts all have about the same route. */
+private const val CRYSTAL_ROUTE = 1250.0
+
+/**
+ * Glacite Mineshaft variants as the scoreboard names them.
+ *
+ * @param gem The gem of a gem shaft, null for the others (Titanium, Umber, Tungsten, Vanguard, ...).
+ * @param routeBlocks Gem blocks on the mining route of a gem shaft, rounded to 25, 0 for the others.
+ * @param efficiencyFactor Multiplies the Mineshaft Efficiency setting: above 1 if the route has shorter ways between its
+ * blocks than the average one, below 1 if they are longer.
+ */
+enum class MineshaftType(
+    val gem: ShaftGem? = null,
+    val routeBlocks: Double = 0.0,
+    val efficiencyFactor: Double = 1.0
+) {
+    TOPA_1(ShaftGem.TOPAZ, 1800.0, 1.06),
+    SAPP_1(ShaftGem.SAPPHIRE, 1200.0, 1.01),
+    AMET_1(ShaftGem.AMETHYST, 1125.0, 0.93),
+    AMBE_1(ShaftGem.AMBER, 1150.0, 0.99),
+    JADE_1(ShaftGem.JADE, 1900.0, 1.04),
+    RUBY_1(ShaftGem.RUBY, 1925.0, 0.99), RUBY_2(ShaftGem.RUBY, 1350.0, 0.95), RUBY_C(ShaftGem.RUBY, CRYSTAL_ROUTE, 0.94),
+    ONYX_1(ShaftGem.ONYX, 1400.0, 0.99), ONYX_2(ShaftGem.ONYX, 1550.0, 1.02), ONYX_C(ShaftGem.ONYX, CRYSTAL_ROUTE, 1.00),
+    AQUA_1(ShaftGem.AQUAMARINE, 1400.0, 1.01), AQUA_2(ShaftGem.AQUAMARINE, 1500.0, 0.99), AQUA_C(ShaftGem.AQUAMARINE, CRYSTAL_ROUTE, 1.00),
+    CITR_1(ShaftGem.CITRINE, 1350.0, 1.00), CITR_2(ShaftGem.CITRINE, 1050.0, 1.00), CITR_C(ShaftGem.CITRINE, CRYSTAL_ROUTE, 1.00),
+    PERI_1(ShaftGem.PERIDOT, 1575.0, 1.01), PERI_2(ShaftGem.PERIDOT, 1400.0, 1.02), PERI_C(ShaftGem.PERIDOT, CRYSTAL_ROUTE, 1.00),
+    JASP_1(ShaftGem.JASPER, 1650.0, 1.02), JASP_C(ShaftGem.JASPER, CRYSTAL_ROUTE, 1.00),
+    OPAL_1(ShaftGem.OPAL, 1675.0, 0.99), OPAL_C(ShaftGem.OPAL, CRYSTAL_ROUTE, 0.96),
     TITA_1,
     UMBE_1,
     TUNG_1,

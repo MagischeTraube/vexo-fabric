@@ -25,7 +25,7 @@ object DrillFuelAlert : Module(
         default = 5_000.0,
         min = 0.0,
         max = 100_000.0,
-        increment = 0.0
+        increment = 1000.0
 
     )
     private val onScreen by BooleanSetting("On Screen", "Show the warning on screen", true)
