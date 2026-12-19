@@ -258,13 +258,14 @@ object FossilData {
 
         MineshaftType.PERI_2 to fossil {
             for (x in listOf(-119, -116, -113)) {
-                block(x, 25, -166)
-                block(x, 25, -167)
-                column(x, 22..26, -168)
+                column(x, 22..23, -168)
+                column(x, 23..25, -169)
+                column(x, 25..26, -168)
 
                 column(x, 22..23, -162)
-                column(x, 25..26, -162)
                 column(x, 23..25, -161)
+                column(x, 25..26, -162)
+
                 block(x, 25, -163)
                 block(x, 25, -164)
             }
