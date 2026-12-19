@@ -88,7 +88,7 @@ object Vexo : ClientModInitializer {
 			KuudraSplits, SoloDetector,
 
 			// mining
-			FossilHighlight,
+			DrillFuelAlert, FossilHighlight, LanternAlert, LoadoutSwapReminder,
 
 			// misc
 			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, ScreenshotActions,

@@ -127,7 +127,4 @@ object LanternTracker {
 
     @EventHandler
     fun onWorldJoin(event: WorldJoinEvent) = reset()
-
-    @EventHandler
-    fun onLeave(event: ServerLeaveEvent) = reset()
 }
