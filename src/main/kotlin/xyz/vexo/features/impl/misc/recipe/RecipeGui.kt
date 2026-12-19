@@ -9,6 +9,7 @@ import gg.essential.elementa.components.input.UITextInput
 import gg.essential.elementa.constraints.CenterConstraint
 import gg.essential.elementa.dsl.*
 import java.io.File
+import kotlin.math.abs
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.world.item.ItemStack
 import xyz.vexo.clickgui.components.UIItem
@@ -17,13 +18,19 @@ import xyz.vexo.clickgui.gpx
 import xyz.vexo.clickgui.gsib
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.colorTo
+import xyz.vexo.features.impl.misc.CustomRecipeGui
 import xyz.vexo.utils.sendCommand
 import xyz.vexo.utils.rarityColor
 import xyz.vexo.Vexo
 import xyz.vexo.Vexo.mc
 
+/**
+ * @param initialSearch Text the search field starts with.
+ * @param initialScroll Scroll offset of the list to start at, as [scrollOffset] gave it.
+ */
 class RecipeGui(
-    initialSearch: String = ""
+    initialSearch: String = "",
+    private val initialScroll: Float = 0f
 ) : WindowScreen(ElementaVersion.V10) {
     data class RecipeItem(
         val name: String,
@@ -34,6 +41,7 @@ class RecipeGui(
     )
 
     private companion object {
+        const val MAX_SCROLL_TRIES = 30
         val searchHistory = mutableListOf<String>()
         private val HISTORY_FILE = File(Vexo.configDir, "recipe_history.json")
 
@@ -68,6 +76,13 @@ class RecipeGui(
     }
 
     private var searchQuery: String = initialSearch
+
+    /** How far the list is scrolled, to come back to it later. */
+    val scrollOffset: Float get() = scroll?.verticalOffset ?: 0f
+
+    /** Where the list still has to be scrolled to, null once it is there. */
+    private var scrollTarget: Float? = initialScroll.takeIf { it != 0f }
+    private var scrollTries = 0
     private val rows = mutableListOf<RecipeItemRow>()
     private var scroll: ScrollComponent? = null
     private var searchInput: UITextInput? = null
@@ -97,7 +112,19 @@ class RecipeGui(
 
         ScreenEvents.afterExtract(this).register { _, graphics, _, _, _ ->
             UIItemRenderer.renderQueued(graphics)
+            restoreScroll()
         }
+    }
+
+    /**
+     * Scrolls the list to [scrollTarget]. Elementa keeps the offset inside what the layout allows, which isn't known
+     * in the first frames, so it is tried every frame until the list is there.
+     */
+    private fun restoreScroll() {
+        val target = scrollTarget ?: return
+        val list = scroll ?: return
+        list.scrollTo(verticalOffset = target, smoothScroll = false)
+        if (abs(list.verticalOffset - target) < 0.5f || ++scrollTries >= MAX_SCROLL_TRIES) scrollTarget = null
     }
 
     private fun loadRecipes() {
@@ -223,6 +250,8 @@ class RecipeGui(
         field.onFocus { bg.colorTo(Theme.accent()) }
         field.onFocusLost { bg.colorTo(Theme.inputBackground()) }
         field.onUpdate { text ->
+            // Also called without a change; rebuilding the list would put it back on top
+            if (text == searchQuery) return@onUpdate
             searchQuery = text
             filterAndRebuild()
         }
@@ -368,6 +397,7 @@ class RecipeGui(
                 if (this@RecipeGui.searchQuery.isNotBlank()) {
                     addSearchToHistory(this@RecipeGui.searchQuery)
                 }
+                CustomRecipeGui.onRecipeOpened(this@RecipeGui.searchQuery, this@RecipeGui.scrollOffset)
                 sendCommand("viewrecipe ${recipe.itemId}")
                 mc.execute { mc.gui.setScreen(null) }
             }
