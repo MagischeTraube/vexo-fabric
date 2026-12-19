@@ -1,5 +1,6 @@
 package xyz.vexo.utils
 
+import net.minecraft.client.multiplayer.PlayerInfo
 import xyz.vexo.Vexo.mc
 
 object TablistUtils {
@@ -10,8 +11,11 @@ object TablistUtils {
      */
     fun getEntries(): List<String> =
         mc.connection?.getListedOnlinePlayers()
-            ?.map { it.tabListDisplayName?.string?.removeFormatting() ?: it.profile.name }
+            ?.map(::entryText)
             ?: emptyList()
+
+    private fun entryText(info: PlayerInfo): String =
+        info.tabListDisplayName?.string?.removeFormatting() ?: info.profile.name
 
     /**
      * Returns the first entry that matches the given regex.
