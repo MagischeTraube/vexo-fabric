@@ -9,6 +9,7 @@ import xyz.vexo.events.impl.MineshaftDetectedEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
 import xyz.vexo.utils.MiningUtils
+import xyz.vexo.utils.alert
 
 object DrillFuelAlert : Module(
     name = "Drill Fuel Alert",
