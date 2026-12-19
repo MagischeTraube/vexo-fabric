@@ -18,11 +18,19 @@ import org.joml.Matrix3x2f
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.Slot
+import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.Vexo.mc
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
 
 enum class LabelPosition { ABOVE, BELOW, LEFT, RIGHT, ON_ITEM }
+
+/** Where [renderSidePanel] puts its panel, [AUTO] is right of the GUI, or left if it does not fit there. */
+enum class PanelSide(override val displayName: String) : SelectorOption {
+    RIGHT("Right"),
+    LEFT("Left"),
+    AUTO("Auto")
+}
 
 /**
  * Renders a string with transformation support
@@ -139,8 +147,7 @@ fun renderSlotLabel(
 /**
  * Renders a semi-transparent side panel containing multiple lines of text.
  *
- * The panel is positioned next to the container GUI. When no side is explicitly
- * specified, it is placed on the side with enough space to remain within the screen.
+ * The panel is positioned next to the container GUI.
  *
  * @param context The GUI graphics context
  * @param leftPos The left position of the container GUI
@@ -148,7 +155,7 @@ fun renderSlotLabel(
  * @param imageWidth The width of the container GUI
  * @param screenWidth The width of the screen
  * @param lines The text lines to display in the panel
- * @param side The preferred side of the panel ("Left" or "Right")
+ * @param side The side of the GUI the panel is on
  */
 fun renderSidePanel(
     context: GuiGraphicsExtractor,
@@ -157,7 +164,7 @@ fun renderSidePanel(
     imageWidth: Int,
     screenWidth: Int,
     lines: List<Component>,
-    side: String
+    side: PanelSide
 ) {
     if (lines.isEmpty()) return
     val width = lines.maxOf { mc.font.width(it) } + 8
@@ -167,9 +174,9 @@ fun renderSidePanel(
     val rightX = leftPos + imageWidth + 4
     val leftX = leftPos - width - 4
     val x = when (side) {
-        "Left" -> leftX
-        "Right" -> rightX
-        else -> if (rightX + width > screenWidth) leftX else rightX
+        PanelSide.LEFT -> leftX
+        PanelSide.RIGHT -> rightX
+        PanelSide.AUTO -> if (rightX + width > screenWidth) leftX else rightX
     }
     val y = topPos
 
