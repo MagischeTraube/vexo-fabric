@@ -56,7 +56,7 @@ object Vexo : ClientModInitializer {
 
 	override fun onInitializeClient() {
 		arrayOf(
-			EventDispatcher, PriceUtils, RecipeRepository
+			EventDispatcher, PriceUtils, MayorTracker, RecipeRepository
 		).forEach { it.init() }
 
 		ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
@@ -101,7 +101,7 @@ object Vexo : ClientModInitializer {
 		RequestUtils.sendUsageData()
 
 		arrayOf(
-			GuiPrefs, InventoryPresets, ConfigManager
+			ConfigManager, GuiPrefs, InventoryPresets, MiningUtils
 		).forEach { it.load() }
 	}
 }
