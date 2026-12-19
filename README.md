@@ -53,6 +53,20 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 </details>
 
 <details>
+<summary>Mining</summary>
+
+| Feature | Description |
+|---|---|
+| **Mineshaft Guide** | HUD for Glacite Mineshafts: mine or leave, fossil, corpses, scrap chance, mob kills and lantern. Needs a `/vexo miningstats` scan |
+| **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap and corpses, per session and per Mineshaft. Needs the items to go into your sacks |
+| **Fossil Highlight** | Highlights the fossil blocks in a Mineshaft in a color of your choice |
+| **Lantern Alert** | Reminds you to place a lantern in a Mineshaft and warns before it runs out |
+| **Loadout Swap Reminder** | Reminds you to swap loadouts after entering or leaving a Mineshaft |
+| **Drill Fuel Alert** | Warns you after leaving a Mineshaft if your drill fuel is low |
+
+</details>
+
+<details>
 <summary>Chat</summary>
 
 | Feature | Description |
@@ -76,7 +90,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | **Auto Rejoin** | Automatically rejoins Hypixel SkyBlock after being kicked |
 | **Screenshot Actions** | Adds crop/edit actions to screenshot notifications; supports auto-copy to clipboard |
 | **Inventory Presets** | Slot Binding and Loadouts in one module — each with switchable named presets and its own on/off toggle |
-| **Custom Recipe GUI** | Replaces Hypixel's `/recipe` command with a custom GUI for browsing recipes |
+| **Custom Recipe GUI** | Replaces Hypixel's `/recipe` command with a custom GUI for browsing recipes. Clicking "Go Back" ("To SkyBlock Menu") in an opened recipe leads back to the GUI with your search and scroll position |
 | **Time Changer** | Change the in-game time with presets or a custom slider |
 
 </details>
@@ -87,6 +101,10 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | Command | Description |
 |---|---|
 | `/vexo` | Opens the mod configuration menu |
+| `/vexo move` | Opens the screen to move your HUD elements |
+| `/vexo miningstats` | Scans your spawning and Mineshaft loadouts for the Mineshaft Guide |
+| `/vexo miningprofit reset` | Resets the Mineshaft Mining Profit Tracker session |
+| `/vexo mayor` | Updates and shows the current mayor |
 | `/recipe [item]` | Opens the custom recipe GUI (when Custom Recipe GUI is enabled) |
 | `/tyfr` | Leaves the party after the current Dungeon or Kuudra run ends |
 | `/kuudrastats [player]` | Shows Kuudra stats for yourself or the given player |
@@ -108,7 +126,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.2.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.3.
 2. Download and install the required dependencies (see below).
 3. Download the latest release of Vexo from [Modrinth](https://modrinth.com/mod/vexo-mod) or the [Releases page](https://github.com/MagischeTraube/vexo-fabric/releases).
 4. Place the `.jar` file in your `.minecraft/mods` folder.
