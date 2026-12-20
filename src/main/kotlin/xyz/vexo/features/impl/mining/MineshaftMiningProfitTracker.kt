@@ -388,8 +388,7 @@ object MineshaftMiningProfitTracker : Module(
             total += s.scrapCoins
         }
         if (showCorpses) {
-            val keys = if (s.keyPriceMissing) "§cno key price" else "keys §c-${formatCoins(s.keyCoins)}"
-            result += "§9Corpses: §f${formatCoins(s.corpseCoins)} §7(${s.corpsesOpened} opened, $keys§7)"
+            result += "§9Corpses: §f${formatCoins(s.corpseCoins)}"
             total += s.corpseCoins
         }
         result += "§a§lTotal: §f${formatCoins(total)}"
