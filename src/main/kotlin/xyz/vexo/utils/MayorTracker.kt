@@ -108,8 +108,8 @@ object MayorTracker : IInitializable {
         }
     }
 
-    /** Whether a Fiesta Flask is active on the player right now. TODO: detect the flask, always false until then. */
-    fun isFiestaFlaskActive(): Boolean = false
+    /** Whether a Fiesta Flask is active on the player right now, as tracked by the [FiestaFlaskTracker]. */
+    fun isFiestaFlaskActive(): Boolean = FiestaFlaskTracker.isActive
 
     /** Mining Fortune multiplier of the Fiesta and the Flask (they add up: 1.25 or 1.5). */
     fun fortuneFactor(fiesta: Boolean, flask: Boolean): Double =
