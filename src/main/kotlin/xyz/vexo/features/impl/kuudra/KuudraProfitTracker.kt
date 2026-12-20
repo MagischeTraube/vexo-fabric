@@ -141,8 +141,24 @@ object KuudraProfitTracker : Module(
     private val SALVAGEABLE_EXTRA: Set<String> = SALVAGE_ESSENCE_OVERRIDE.keys
 
     private val KEY_RECIPES = mapOf(
+        "Kuudra Key" to KeyRecipe(
+            coins = 160_000L,
+            components = listOf("ENCHANTED_MYCELIUM" to 2, "CORRUPTED_NETHER_STAR" to 2)
+        ),
+        "Hot Kuudra Key" to KeyRecipe(
+            coins = 320_000L,
+            components = listOf("ENCHANTED_MYCELIUM" to 4, "CORRUPTED_NETHER_STAR" to 2)
+        ),
+        "Burning Kuudra Key" to KeyRecipe(
+            coins = 600_000L,
+            components = listOf("ENCHANTED_MYCELIUM" to 16, "CORRUPTED_NETHER_STAR" to 2)
+        ),
+        "Fiery Kuudra Key" to KeyRecipe(
+            coins = 1_200_000L,
+            components = listOf("ENCHANTED_MYCELIUM" to 40, "CORRUPTED_NETHER_STAR" to 2)
+        ),
         "Infernal Kuudra Key" to KeyRecipe(
-            coins = 2_328_000L,
+            coins = 2_400_000L,
             components = listOf("ENCHANTED_MYCELIUM" to 80, "CORRUPTED_NETHER_STAR" to 2)
         ),
     )
