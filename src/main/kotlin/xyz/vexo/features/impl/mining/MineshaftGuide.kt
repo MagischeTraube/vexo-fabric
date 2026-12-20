@@ -29,6 +29,7 @@ import xyz.vexo.utils.MineshaftCalculator
 import xyz.vexo.utils.MineshaftType
 import xyz.vexo.utils.MayhemBuff
 import xyz.vexo.utils.MayorState
+import xyz.vexo.utils.FiestaFlaskTracker
 import xyz.vexo.utils.MayorTracker
 import xyz.vexo.utils.MineshaftUtils
 import xyz.vexo.utils.MiningLoadout
@@ -66,6 +67,13 @@ object MineshaftGuide : Module(
         JERRY("Jerry"),
         JERRY_COLE_FIESTA("Jerry + Cole (Mining Fiesta)"),
         NONE("None")
+    }
+
+    /** Whether the calculation counts a Fiesta Flask: as [FiestaFlaskTracker] detects it, or fixed. */
+    private enum class FlaskChoice(override val displayName: String) : SelectorOption {
+        AUTO("Auto"),
+        FORCE_ON("Force On"),
+        FORCE_OFF("Force Off")
     }
 
     private const val LINE_HEIGHT = 9
@@ -153,12 +161,11 @@ object MineshaftGuide : Module(
             "choose Jerry + Cole for that). Otherwise it is always counted as chosen; None counts neither",
         MayorChoice.AUTO
     )
-    private val useFlask by BooleanSetting(
+    private val useFlask by SelectorSetting(
         "Fiesta Flask",
-        "Fiesta Flask: another +25% Mining Fortune and 2x Glossy / Refined Mineral chance, only during the Fiesta. " +
-            "Turn it on if you use one, it is not detected",
-        false
-    ).dependsOn { mayorChoice != MayorChoice.JERRY && mayorChoice != MayorChoice.NONE }
+        "Fiesta Flask: another +25% Mining Fortune and 2x Glossy / Refined Mineral chance, only during the Fiesta.",
+        FlaskChoice.AUTO
+    )
 
     private val refinedMind by SliderSetting(
         "Refined Mind",
@@ -187,12 +194,17 @@ object MineshaftGuide : Module(
     fun isFiestaActive(): Boolean = selectedMayor().hasFiesta
 
     /**
-     * Whether a Fiesta Flask counts, as set in the settings; it does nothing without the Fiesta.
+     * Whether a Fiesta Flask counts, detected by the [FiestaFlaskTracker] or as set in the settings; it does
+     * nothing without the Fiesta.
      *
      * @param fiesta Whether the Fiesta is active, by default as [isFiestaActive] says.
      */
     fun isFlaskActive(fiesta: Boolean = isFiestaActive()): Boolean =
-        fiesta && useFlask
+        fiesta && when (useFlask) {
+            FlaskChoice.AUTO -> FiestaFlaskTracker.isActive
+            FlaskChoice.FORCE_ON -> true
+            FlaskChoice.FORCE_OFF -> false
+        }
 
     private val lantern by SelectorSetting(
         "Lantern",
