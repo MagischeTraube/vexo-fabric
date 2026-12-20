@@ -58,6 +58,8 @@ object PriceUtils : IInitializable {
 
     private val snapshots = ConcurrentHashMap<PriceSource, PriceSnapshot>()
 
+    private val loadedThisSession = ConcurrentHashMap.newKeySet<PriceSource>()
+
     private val fetchMutex = Mutex()
 
     data class BazaarData(
@@ -121,10 +123,18 @@ object PriceUtils : IInitializable {
 
     /**
      * Fetches the prices from the API.
+     *
+     * The current prices are fetched every cycle. The 7/14 day averages are only
+     * fetched once per session (retried in the next cycle if the first attempt failed).
      */
     private suspend fun fetchPrices() {
         if (!fetchSnapshot(PriceSource.CURRENT)) return
-        PriceSource.entries.filter { it != PriceSource.CURRENT }.forEach { fetchSnapshot(it) }
+
+        PriceSource.entries
+            .filter { it != PriceSource.CURRENT && it !in loadedThisSession }
+            .forEach { source ->
+                if (fetchSnapshot(source)) loadedThisSession.add(source)
+            }
 
         lastFetchTime = System.currentTimeMillis()
 
