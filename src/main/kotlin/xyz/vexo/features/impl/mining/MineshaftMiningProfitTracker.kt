@@ -380,11 +380,11 @@ object MineshaftMiningProfitTracker : Module(
             total += s.metalCoins
         }
         if (showGlossy) {
-            result += "§6Glossy: §f${s.glossy} §7(${formatCoins(s.glossyCoins)})"
+            result += "§6Glossy: §f${formatCoins(s.glossyCoins)} §7(${s.glossy})"
             total += s.glossyCoins
         }
         if (showScrap) {
-            result += "§eScrap: §f${s.scrap} §7(${formatCoins(s.scrapCoins)})"
+            result += "§eScrap: §f${formatCoins(s.scrapCoins)} §7(${s.scrap})"
             total += s.scrapCoins
         }
         if (showCorpses) {
