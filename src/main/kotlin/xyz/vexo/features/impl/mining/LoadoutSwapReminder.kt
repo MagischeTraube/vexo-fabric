@@ -2,6 +2,8 @@ package xyz.vexo.features.impl.mining
 
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
+import xyz.vexo.config.impl.SelectorOption
+import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
@@ -18,25 +20,37 @@ import xyz.vexo.utils.alert
 object LoadoutSwapReminder : Module(
     name = "Loadout Swap Reminder",
     description = "Reminds you to swap to your Mineshaft loadout after entering a Mineshaft and back to your " +
-        "spawning loadout after leaving it, unless you already did",
+            "spawning loadout after leaving it, unless you already did",
     toggled = false
 ) {
     private const val SCREEN_TICKS = 60
 
     /** Sent on every swap, e.g. "You equipped Loadout 5!" or "You equipped Spawning!". */
-    private val equippedRegex = Regex("^You equipped Loadout (.+)!$")
+    private val equippedRegex = Regex("^You equipped (.+)!$")
+
+    private enum class DetectionMode(override val displayName: String) : SelectorOption {
+        AUTO("Auto"),
+        CUSTOM("Custom")
+    }
+
+    private val detection by SelectorSetting(
+        "Swap Detection",
+        "Auto: any \"You equipped ...\" message after entering/leaving the Mineshaft counts as a swap. " +
+                "Custom: enter the names of both loadouts",
+        DetectionMode.AUTO
+    )
 
     val spawningLoadout by StringSetting(
         "Spawning Loadout Name",
         "Name of the loadout you spawn Mineshafts with, as in \"You equipped Loadout <name>!\"",
         "Spawning"
-    )
+    ).apply { dependsOn { detection == DetectionMode.CUSTOM } }
 
     val miningLoadout by StringSetting(
         "Mineshaft Loadout Name",
         "Name of the loadout you mine Mineshafts with, as in \"You equipped Loadout <name>!\"",
         "Mineshaft Mining"
-    )
+    ).apply { dependsOn { detection == DetectionMode.CUSTOM } }
 
     private val onEnter by BooleanSetting("On Entering", "Remind to swap to the Mineshaft loadout in a Mineshaft", true)
 
@@ -80,6 +94,17 @@ object LoadoutSwapReminder : Module(
     private fun isEquipped(name: String): Boolean =
         equipped.equals(name.trim(), ignoreCase = true)
 
+    /**
+     * Whether the swap the reminder asks for already happened.
+     * Auto: any swap since the last mark. Custom: the given loadout is equipped.
+     */
+    private fun alreadySwapped(customName: String): Boolean =
+        if (detection == DetectionMode.AUTO) equipped != null else isEquipped(customName)
+
+    private fun markSwapPoint() {
+        if (detection == DetectionMode.AUTO) equipped = null
+    }
+
     override fun onDisable() {
         super.onDisable()
         reset()
@@ -94,6 +119,7 @@ object LoadoutSwapReminder : Module(
     @EventHandler
     fun onMineshaft(event: MineshaftDetectedEvent) {
         wasInShaft = true
+        markSwapPoint()
         leaveDueAt = 0L
         enterDueAt = if (onEnter) System.currentTimeMillis() + (enterDelay * 1000).toLong() else 0L
     }
@@ -110,13 +136,15 @@ object LoadoutSwapReminder : Module(
     fun onServerTick(event: ServerTickEvent) {
         if (!LocationUtils.isLocationKnown) return
         val now = System.currentTimeMillis()
+        val auto = detection == DetectionMode.AUTO
 
         if (LocationUtils.isIn(Location.Mineshaft)) {
             if (enterDueAt != 0L && now >= enterDueAt) {
                 enterDueAt = 0L
                 val name = miningLoadout
-                if (isEquipped(name)) return
-                alert("§b§lSWAP TO $name", "§eSwap to your Mineshaft loadout: §f$name", onScreen, hud, SCREEN_TICKS)
+                if (alreadySwapped(name)) return
+                if (auto) alert("§b§lSWAP TO Mineshaft Mining", "§eSwap to your Mineshaft loadout", onScreen, hud, SCREEN_TICKS)
+                else alert("§b§lSWAP TO $name", "§eSwap to your Mineshaft loadout: §f$name", onScreen, hud, SCREEN_TICKS)
             }
             return
         }
@@ -124,13 +152,15 @@ object LoadoutSwapReminder : Module(
         if (wasInShaft) {
             wasInShaft = false
             enterDueAt = 0L
+            markSwapPoint()
             leaveDueAt = if (onLeave) now + (leaveDelay * 1000).toLong() else 0L
         }
         if (leaveDueAt != 0L && now >= leaveDueAt) {
             leaveDueAt = 0L
             val name = spawningLoadout
-            if (isEquipped(name)) return
-            alert("§b§lSWAP TO $name", "§eSwap back to your spawning loadout: §f$name", onScreen, hud, SCREEN_TICKS)
+            if (alreadySwapped(name)) return
+            if (auto) alert("§b§lSWAP TO Mineshaft Spawning", "§eSwap back to your spawning loadout", onScreen, hud, SCREEN_TICKS)
+            else alert("§b§lSWAP TO $name", "§eSwap back to your spawning loadout: §f$name", onScreen, hud, SCREEN_TICKS)
         }
     }
 }
