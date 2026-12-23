@@ -2,15 +2,10 @@ package xyz.vexo.utils
 
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
-import net.minecraft.network.protocol.game.ServerboundUseItemPacket
-import net.fabricmc.fabric.api.event.player.UseBlockCallback
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResult
-import xyz.vexo.Vexo.mc
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessageEvent
 import xyz.vexo.events.impl.GuiRenderEvent
-import xyz.vexo.events.impl.PacketSendEvent
+import xyz.vexo.events.impl.ItemUseEvent
 import xyz.vexo.events.impl.ServerTickEvent
 
 /**
@@ -56,23 +51,8 @@ object FiestaFlaskTracker {
     private var prevUnknown = false
 
     @EventHandler
-    fun onPacket(event: PacketSendEvent) {
-        val packet = event.packet
-        if (packet !is ServerboundUseItemPacket || packet.hand != InteractionHand.MAIN_HAND) return
-        onFlaskUsed()
-    }
-
-    init {
-        UseBlockCallback.EVENT.register { player, level, hand, _ ->
-            if (level.isClientSide && player === mc.player && hand == InteractionHand.MAIN_HAND) onFlaskUsed()
-            InteractionResult.PASS
-        }
-    }
-
-    private fun onFlaskUsed() {
-        val held = mc.player?.mainHandItem ?: return
-        if (held.isEmpty) return
-        if (held.hoverName.string.removeFormatting() != FLASK_NAME) return
+    fun onItemUse(event: ItemUseEvent) {
+        if (event.stack.hoverName.string.removeFormatting() != FLASK_NAME) return
 
         val now = System.currentTimeMillis()
         // On a double click keep the state from before the first click
