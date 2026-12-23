@@ -107,7 +107,7 @@ data class ShaftInputs(
     val fortunateFestivity: Int,
     val spawnGem: TunnelGem,
     /** Share of the pure block break rate you reach in the tunnels (0-1), like in profit trackers. */
-    val efficiency: Double,
+    val spawnEfficiency: Double,
     /** Share of the pure block break rate you reach inside an average mineshaft (0-1), see [MineshaftType.efficiencyFactor]. */
     val shaftEfficiency: Double,
     val abyssalMiner: Int,
@@ -466,7 +466,7 @@ object MineshaftCalculator {
         val fiesta = FiestaBonus(i)
         val miner = Miner(i, i.spawning, fiesta, mayhemCooldown = 0.0)
         val blocks = expectedBlocksPerSpawn(i.spawnGem.blockQuality, i.surveyor, i.spawning.coreOfTheMountain)
-        val blocksPerSecond = miner.breakRate(gem.strength, miner.speed, i.efficiency)
+        val blocksPerSecond = miner.breakRate(gem.strength, miner.speed, i.spawnEfficiency)
 
         val gemCoins = roughGems(blocks, miner.miningFortune + miner.gemFortune) * finesPerRough(miner.pristine) * i.prices.coinsPerFine(gem)
         val refinedCoins = REFINED_MINERALS_PER_SPAWN * fiesta.refinedMultiplier * i.prices.refinedMineral

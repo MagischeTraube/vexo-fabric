@@ -142,8 +142,9 @@ object MineshaftGuide : Module(
         "Share of the pure block break rate you reach inside an average shaft (walking, aiming). Every layout adjusts it a bit for its route.",
         0.75, 0.1, 1.0, 0.01
     )
-    private val efficiency by SliderSetting(
-        "Tunnel Efficiency",
+
+    private val spawnEfficiency by SliderSetting(
+        "Spawning Efficiency",
         "Share of the pure block break rate you reach in the tunnels while spawning.",
         0.8, 0.1, 1.0, 0.01
     )
@@ -328,7 +329,7 @@ object MineshaftGuide : Module(
             refinedMind = refinedMind.toInt(),
             fortunateFestivity = fortunateFestivity.toInt(),
             spawnGem = spawnGem,
-            efficiency = efficiency,
+            spawnEfficiency = spawnEfficiency,
             shaftEfficiency = shaftEfficiency,
             abyssalMiner = stats.shard("Abyssal Miner"),
             scrappy = stats.shard("Scrappy"),
