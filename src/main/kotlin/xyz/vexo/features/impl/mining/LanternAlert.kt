@@ -33,7 +33,7 @@ object LanternAlert : Module(
         20.0, 0.0, 300.0, 1.0
     )
     private val onScreen by BooleanSetting("On Screen", "Show the alerts on screen", true)
-    private val hud by HudSetting(name = "Move HUD", defaultText = PLACE_TEXT)
+    private val hud by HudSetting(name = "Move HUD", defaultText = PLACE_TEXT).dependsOn { onScreen }
 
     private var noLanternSince = 0L
     private var reminded = false

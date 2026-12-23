@@ -29,7 +29,7 @@ object DrillFuelAlert : Module(
 
     )
     private val onScreen by BooleanSetting("On Screen", "Show the warning on screen", true)
-    private val hud by HudSetting(name = "Move HUD", defaultText = TEXT)
+    private val hud by HudSetting(name = "Move HUD", defaultText = TEXT).dependsOn { onScreen }
 
     private var inShaft = false
 

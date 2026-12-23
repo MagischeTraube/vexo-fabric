@@ -29,13 +29,13 @@ object LoadoutSwapReminder : Module(
     private val equippedRegex = Regex("^You equipped (.+)!$")
 
     private enum class DetectionMode(override val displayName: String) : SelectorOption {
-        AUTO("Auto"),
+        AUTO("Auto Detect"),
         CUSTOM("Custom")
     }
 
     private val detection by SelectorSetting(
         "Swap Detection",
-        "Auto: any \"You equipped ...\" message after entering/leaving the Mineshaft counts as a swap. " +
+        "Auto Detect: any \"You equipped ...\" message after entering/leaving the Mineshaft counts as a swap. " +
                 "Custom: enter the names of both loadouts",
         DetectionMode.AUTO
     )
