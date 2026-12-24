@@ -28,6 +28,8 @@ val VexoCommand = Commodore("vexo") {
 
     literal("mayor").runs { MayorTracker.update() }
 
+    literal("gems").runs { showGemPrices() }
+
     literal("miningstats") {
         runs { MiningStatsScanner.start() }
         literal("ready").runs { MiningStatsScanner.ready() }

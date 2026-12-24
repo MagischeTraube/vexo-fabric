@@ -35,8 +35,7 @@ object LoadoutSwapReminder : Module(
 
     private val detection by SelectorSetting(
         "Swap Detection",
-        "Auto Detect: any \"You equipped ...\" message after entering/leaving the Mineshaft counts as a swap. " +
-                "Custom: enter the names of both loadouts",
+        "Auto Detect: any \"You equipped ...\" message after entering/leaving the Mineshaft counts as a swap.",
         DetectionMode.AUTO
     )
 
