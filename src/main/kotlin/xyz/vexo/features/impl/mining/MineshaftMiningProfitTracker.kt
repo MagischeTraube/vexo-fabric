@@ -5,11 +5,13 @@ import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.PriceSettings
+import xyz.vexo.config.impl.SliderSetting
 import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.ActionBarEvent
 import xyz.vexo.events.impl.ChatMessageEvent
-import xyz.vexo.events.impl.ClientTickEvent
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.events.impl.SackUpdateEvent
+import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.events.impl.WorldJoinEvent
 import xyz.vexo.features.Module
 import xyz.vexo.hud.MoveActiveHudsGui
@@ -38,6 +40,10 @@ import xyz.vexo.utils.renderString
  * the corpse gave is taken out of the next sack update that has it, however late that comes, so nothing counts
  * twice: gems and scrap are the only loot the sack changes look at. Caged Wisp and Shattered Locket do not go into a sack, and neither do
  * Flawless gems, so nothing is taken out for them.
+ *
+ * The profit per hour is over the active time only: all the time in a Mineshaft, and in the Dwarven Mines the time
+ * until a set number of seconds after the last block you mined. A mined block is told by the Mining XP in your action
+ * bar.
  */
 object MineshaftMiningProfitTracker : Module(
     name = "Mineshaft Mining Profit Tracker",
@@ -49,10 +55,13 @@ object MineshaftMiningProfitTracker : Module(
     private const val LINE_HEIGHT = 9
 
     /** The sack message comes up to 5 s after the pickup, possibly after you left the Mineshaft. */
-    private const val SACK_GRACE_MS = 15_000L
+    private const val SACK_GRACE_SECONDS = 15L
 
     /** A corpse's loot message arrives within a moment, later lines are not part of it. */
-    private const val LOOT_TIMEOUT_MS = 2_000L
+    private const val LOOT_TIMEOUT_SECONDS = 2L
+
+    /** Below this the profit per hour says nothing. */
+    private const val MIN_RATE_SECONDS = 20L
 
     private const val SCRAP_ID = "SUSPICIOUS_SCRAP"
     private const val GLOSSY_ID = "GLOSSY_GEMSTONE"
@@ -64,6 +73,9 @@ object MineshaftMiningProfitTracker : Module(
         "Enchanted Mithril" to "ENCHANTED_MITHRIL",
         "Enchanted Titanium" to "ENCHANTED_TITANIUM"
     )
+
+    /** "+73.2 Mining (1,234,567/0)", the part in brackets changes with every block. */
+    private val miningXpRegex = Regex("""\+[\d,.]+ Mining \([^)]+\)""")
 
     private val corpseHeaderRegex = Regex("""^(LAPIS|UMBER|TUNGSTEN|VANGUARD) CORPSE LOOT!$""")
     private val sackGemRegex = Regex("""^(?:\S+ )?(Rough|Flawed|Fine) (\w+) Gemstones?$""", RegexOption.IGNORE_CASE)
@@ -104,6 +116,17 @@ object MineshaftMiningProfitTracker : Module(
         "Profit of the Mineshaft you are in: Gemstones, Glossy Gemstones, Scrap, Dwarven Metals and Corpses, even those turned off above",
         true
     )
+    private val showPerHour by BooleanSetting(
+        "Coins/h",
+        "Session total per hour of active time. In a Mineshaft the time always runs",
+        true
+    )
+    private val pauseAfter by SliderSetting(
+        "Pause After (s)",
+        "Seconds without a mined block in the Dwarven Mines before the time per hour stops",
+        10.0, 5.0, 180.0, 1.0
+    ).apply { dependsOn { showPerHour } }
+
     private val mineshaftSummary by BooleanSetting(
         "Mineshaft Summary",
         "Chat message with the profit of a Mineshaft right after you left it",
@@ -150,8 +173,16 @@ object MineshaftMiningProfitTracker : Module(
     private var lootStart = 0L
 
     private var lastInArea = 0L
+
+    private var activeSeconds = 0L
+    private var lastTickTime = 0L
+    private var lastMined = 0L
+    private var paused = true
+    private var lastMiningXp: String? = null
     private var tick = 0
     private var lines: List<String> = emptyList()
+
+    private fun nowSeconds(): Long = System.currentTimeMillis() / 1000
 
     private fun inMiningArea() = LocationUtils.isIn(Location.Mineshaft, Location.DwarvenMines)
 
@@ -161,6 +192,9 @@ object MineshaftMiningProfitTracker : Module(
         mineshaftLoot.clear()
         pending.clear()
         lootType = null
+        activeSeconds = 0L
+        lastMined = 0L
+        paused = true
         lines = buildLines()
         modMessage("§aMining profit session reset.")
     }
@@ -201,7 +235,7 @@ object MineshaftMiningProfitTracker : Module(
     @EventHandler
     fun onSack(event: SackUpdateEvent) {
         val inArea = inMiningArea()
-        val counts = inArea || System.currentTimeMillis() - lastInArea <= SACK_GRACE_MS
+        val counts = inArea || nowSeconds() - lastInArea <= SACK_GRACE_SECONDS
         val activeLoots = listOfNotNull(sessionLoot.takeIf { counts }, mineshaftLoot.takeIf { LocationUtils.isIn(Location.Mineshaft) })
 
         for (change in event.changes) {
@@ -245,7 +279,7 @@ object MineshaftMiningProfitTracker : Module(
         }
 
         val type = lootType ?: return
-        if (System.currentTimeMillis() - lootStart > LOOT_TIMEOUT_MS) {
+        if (nowSeconds() - lootStart > LOOT_TIMEOUT_SECONDS) {
             lootType = null
             return
         }
@@ -259,7 +293,7 @@ object MineshaftMiningProfitTracker : Module(
     private fun startCorpse(type: CorpseType) {
         lootType = type
         inRewards = false
-        lootStart = System.currentTimeMillis()
+        lootStart = nowSeconds()
         val keyId = CorpseLoot.table(type).keyId
         for (loot in allLoots) {
             loot.corpsesOpened++
@@ -339,6 +373,7 @@ object MineshaftMiningProfitTracker : Module(
         corpsesOpened = 4, corpseCoins = 1_800_000.0, keyCoins = 3_500_000.0, keyPriceMissing = false
     )
     private const val EXAMPLE_MINESHAFT_COINS = 2_100_000.0
+    private const val EXAMPLE_TIME_SECONDS = 2_700L
 
     /** Values of [loot] at today's prices. */
     private fun snapshot(loot: MiningLoot): Snapshot {
@@ -367,8 +402,10 @@ object MineshaftMiningProfitTracker : Module(
     /**
      * @param s The session.
      * @param mineshaftCoins Profit of the current Mineshaft, null outside of one.
+     * @param time Active time of the session in seconds.
+     * @param stopped Whether the active time is standing still.
      */
-    private fun format(s: Snapshot, mineshaftCoins: Double?): List<String> {
+    private fun format(s: Snapshot, mineshaftCoins: Double?, time: Long, stopped: Boolean): List<String> {
         val result = mutableListOf("§b§lMining Profit §7(Session)")
         var total = 0.0
         if (showGemstones) {
@@ -392,18 +429,50 @@ object MineshaftMiningProfitTracker : Module(
             total += s.corpseCoins
         }
         result += "§a§lTotal: §f${formatCoins(total)}"
+        if (showPerHour) {
+            val rate = if (time >= MIN_RATE_SECONDS) formatCoins(total * 3600 / time) else "-"
+            result += "§aCoins/h: §f$rate §7(${formatTime(time)}${if (stopped) ", paused" else ""})"
+        }
         if (showMineshaft && mineshaftCoins != null) result += "§6§lThis Mineshaft: §f${formatCoins(mineshaftCoins)}"
         return result
     }
 
+    /** [seconds] as "1:05:09", without the hours as "5:09". */
+    private fun formatTime(seconds: Long): String {
+        val h = seconds / 3600
+        val m = seconds % 3600 / 60
+        val sec = (seconds % 60).toString().padStart(2, '0')
+        return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$sec" else "$m:$sec"
+    }
+
     private fun buildLines(): List<String> = format(
         snapshot(sessionLoot),
-        if (LocationUtils.isIn(Location.Mineshaft)) snapshot(mineshaftLoot).total else null
+        if (LocationUtils.isIn(Location.Mineshaft)) snapshot(mineshaftLoot).total else null,
+        activeSeconds,
+        paused
     )
 
     @EventHandler
-    fun onTick(event: ClientTickEvent) {
-        if (inMiningArea()) lastInArea = System.currentTimeMillis()
+    fun onActionBar(event: ActionBarEvent) {
+        val xp = miningXpRegex.find(event.unformattedText)?.value ?: return
+        if (xp == lastMiningXp) return
+        lastMiningXp = xp
+        lastMined = nowSeconds()
+    }
+
+    /** Adds the time since the last tick to the active time, if it counts. */
+    private fun countTime(now: Long) {
+        if (LocationUtils.isIn(Location.Mineshaft)) lastMined = now
+        paused = !inMiningArea() || now - lastMined > pauseAfter
+        if (!paused) activeSeconds += (now - lastTickTime).coerceIn(0L, 1L)
+        lastTickTime = now
+    }
+
+    @EventHandler
+    fun onServerTick(event: ServerTickEvent) {
+        val now = nowSeconds()
+        countTime(now)
+        if (inMiningArea()) lastInArea = now
         if (LocationUtils.isIn(Location.Mineshaft)) inMineshaft = true
         if (++tick % 10 != 0) return
         lines = runCatching(::buildLines).getOrDefault(emptyList())
@@ -411,7 +480,7 @@ object MineshaftMiningProfitTracker : Module(
 
     @EventHandler
     fun onRender(event: HudRenderEvent) {
-        val preview = format(EXAMPLE, EXAMPLE_MINESHAFT_COINS)
+        val preview = format(EXAMPLE, EXAMPLE_MINESHAFT_COINS, EXAMPLE_TIME_SECONDS, false)
         hud.text = preview.joinToString("\n")
         hud.preview = preview.mapIndexed { i, text -> PreviewSegment(text, 0, i * LINE_HEIGHT, 0xFFFFFF) }
         if (mc.gui.screen() is MoveActiveHudsGui) return
