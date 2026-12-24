@@ -26,6 +26,7 @@ import xyz.vexo.features.impl.dungeons.*
 import xyz.vexo.features.impl.kuudra.*
 import xyz.vexo.features.impl.misc.*
 import xyz.vexo.features.impl.mining.*
+import xyz.vexo.features.impl.slayer.*
 import xyz.vexo.utils.*
 import xyz.vexo.features.impl.misc.recipe.RecipeRepository
 
@@ -75,7 +76,7 @@ object Vexo : ClientModInitializer {
 		}
 
 		arrayOf(
-			DungeonScore, DungeonUtils, FiestaFlaskTracker, FossilData, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
+			ConsumableTracker, DungeonScore, DungeonUtils, FossilData, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
 			PartyUtils, RewarpCommandQueue, SplitsManager, TyfrTrigger
 		).forEach { EventBus.subscribe(it) }
 
@@ -89,11 +90,15 @@ object Vexo : ClientModInitializer {
 			KuudraSplits, SoloDetector,
 
 			// mining
-			DrillFuelAlert, FiestaFlaskTimer, FossilHighlight, LanternAlert, LoadoutSwapReminder, MineshaftGuide, MineshaftMiningProfitTracker,
+			DrillFuelAlert, FossilHighlight, LanternAlert, LoadoutSwapReminder, MineshaftGuide,
+			MineshaftMiningProfitTracker, MiningConsumableTimer,
+
+			// slayer
+			GummyPolarBearTimer, SlayerHelper,
 
 			// misc
 			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, ScreenshotActions,
-			SlayerHelper, TimeChanger,
+			TimeChanger,
 
 			// chat
 			ChatFilter, ChatCopy, ChatStacking, ContinuousChatLog, MoreChatHistory, ChatScroll

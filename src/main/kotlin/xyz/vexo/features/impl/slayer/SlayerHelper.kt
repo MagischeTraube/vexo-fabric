@@ -1,4 +1,4 @@
-package xyz.vexo.features.impl.misc
+package xyz.vexo.features.impl.slayer
 
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.events.EventHandler
