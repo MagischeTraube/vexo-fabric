@@ -20,6 +20,8 @@ import xyz.vexo.events.impl.GuiRenderEvent
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
+import xyz.vexo.utils.ConsumableTracker
+import xyz.vexo.utils.ConsumableTracker.Consumable
 import xyz.vexo.utils.HotmPerk
 import xyz.vexo.utils.LanternTracker
 import xyz.vexo.utils.Location
@@ -363,7 +365,7 @@ object MiningStatsScanner {
                 val pet = readMenuPet(items)
                 val drillLore = held.loreLines().map { it.string.removeFormatting().trim() }
                 loadout = loadout.copy(
-                    stats = withoutLantern(stats),
+                    stats = withoutConsumables(withoutLantern(stats)),
                     location = LocationUtils.location,
                     pet = pet?.name,
                     petLevel = pet?.level ?: 0,
@@ -613,6 +615,32 @@ object MiningStatsScanner {
         )
         modMessage("${lantern.displayName} §7is active, its stats are taken out of the scan.")
         log("Taken out: " + bonuses.entries.joinToString { "${it.key.displayName} ${formatValue(it.value)}" })
+        return read.mapValues { (stat, value) -> (value - (bonuses[stat] ?: 0.0)).coerceAtLeast(0.0) }
+    }
+
+    /**
+     * Takes the active consumable buffs out of [read], the Mineshaft Guide adds them while they are active. Only
+     * what the [ConsumableTracker] detects is taken out: the Filet O' Fortune's Mining Fortune and,
+     * if read in a Mineshaft, the Chilled Pristine Potato's Pristine.
+     *
+     * @param read The stats as the menu showed them.
+     * @return [read] without the consumables, unchanged if none is active.
+     */
+    private fun withoutConsumables(read: Map<MiningStat, Double>): Map<MiningStat, Double> {
+        val bonuses = mutableMapOf<MiningStat, Double>()
+        val names = mutableListOf<String>()
+        if (ConsumableTracker.isActive(Consumable.FILET_O_FORTUNE)) {
+            bonuses[MiningStat.MINING_FORTUNE] =
+                ConsumableTracker.FILET_FORTUNE * MayorTracker.fortuneFactor(scannedMayor.hasFiesta, scannedWithFlask)
+            names += Consumable.FILET_O_FORTUNE.displayName
+        }
+        if (LocationUtils.location == Location.Mineshaft && ConsumableTracker.isActive(Consumable.CHILLED_PRISTINE_POTATO)) {
+            bonuses[MiningStat.PRISTINE] = ConsumableTracker.POTATO_PRISTINE
+            names += Consumable.CHILLED_PRISTINE_POTATO.displayName
+        }
+        if (bonuses.isEmpty()) return read
+
+        log("Consumables taken out: " + bonuses.entries.joinToString { "${it.key.displayName} ${formatValue(it.value)}" })
         return read.mapValues { (stat, value) -> (value - (bonuses[stat] ?: 0.0)).coerceAtLeast(0.0) }
     }
 
