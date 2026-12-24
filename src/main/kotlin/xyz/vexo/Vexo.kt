@@ -21,6 +21,7 @@ import xyz.vexo.events.EventBus
 import xyz.vexo.config.ConfigManager
 import xyz.vexo.features.ModuleManager
 import xyz.vexo.features.impl.chat.*
+import xyz.vexo.features.impl.chat.filter.ChatFilter
 import xyz.vexo.features.impl.dungeons.*
 import xyz.vexo.features.impl.kuudra.*
 import xyz.vexo.features.impl.misc.*
@@ -95,7 +96,7 @@ object Vexo : ClientModInitializer {
 			SlayerHelper, TimeChanger,
 
 			// chat
-			ChatCleaner, ChatCopy, ChatStacking, CompactChat, ContinuousChatLog, MoreChatHistory, ChatScroll
+			ChatFilter, ChatCopy, ChatStacking, ContinuousChatLog, MoreChatHistory, ChatScroll
 		).forEach { ModuleManager.register(it) }
 
 		RequestUtils.sendUsageData()
