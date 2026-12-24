@@ -158,9 +158,8 @@ object MineshaftGuide : Module(
 
     private val mayorChoice by SelectorSetting(
         "Mayor",
-        "Cole's Mining Fiesta (+25% Mining Fortune, Glossy Gemstones, Refined Minerals) or Jerry (+10% Cold " +
-            "Resistance). Auto Detect: use the mayor in office (it cannot detect Jerry with Cole as minister, " +
-            "choose Jerry + Cole for that). Otherwise it is always counted as chosen; None counts neither",
+        "Auto Detect: use the mayor in office (it cannot detect Jerry with Cole as minister, " +
+            "choose Jerry + Cole for that).",
         MayorChoice.AUTO
     )
     private val useFlask by SelectorSetting(
