@@ -3,7 +3,6 @@ package xyz.vexo.features.impl.chat.filter
 object FilterPatterns {
     val randomSpam = listOf(
         Regex("""This block is already occupied!"""),
-        Regex("""Your Pickaxe ability is on cooldown for .+s\."""),
         Regex("""AUTO-PICKUP! Drop sent to your inventory! \[I GET IT]"""),
         Regex("""Warping you to your SkyBlock island\.\.\."""),
         Regex("""You earned .+ Event EXP from playing SkyBlock!"""),
@@ -140,7 +139,7 @@ object FilterPatterns {
     )
 
     val tedKernel = listOf(
-        Regex("""\[NPC] Feast Chef Ted: Thanks for the donation! I've added a Kernel to your purse.""")
+        Regex("""\[NPC] Feast Chef Ted: Thanks for the donation! I've added a Kernel to your purse\.""")
     )
 
     val torrhusNoise = listOf(
@@ -189,6 +188,8 @@ object FilterPatterns {
 
     val autopetAny = Regex("""Autopet equipped your .+""")
     val autopet = Regex("""^Autopet equipped your \[Lvl (\d+)] (.+)! VIEW RULE(?: \(x(\d+)\))?$""")
+
+    val pickaxeCooldown = Regex("""^Your Pickaxe ability is on cooldown for (.+)s\.""")
 
     val lootShare = Regex("""^LOOT SHARE! You received (a|\d+x) (.+) Shard from (.+) catching a .+$""")
 
