@@ -1,131 +1,7 @@
-package xyz.vexo.features.impl.chat
+package xyz.vexo.features.impl.chat.filter
 
-import xyz.vexo.config.impl.BooleanSetting
-import xyz.vexo.events.EventHandler
-import xyz.vexo.events.impl.ChatMessageCancelEvent
-import xyz.vexo.features.Module
-import xyz.vexo.utils.Location
-import xyz.vexo.utils.LocationUtils
-import kotlin.text.Regex
-
-object ChatCleaner : Module(
-    name = "Chat Cleaner",
-    description = "Cleans a lot of useless messages",
-    toggled = false
-) {
-    private val randomSpam by BooleanSetting(
-        name = "Random Spam",
-        default = false
-    )
-
-    private val dungeonSpam by BooleanSetting(
-        name = "Dungeon Spam",
-        default = false
-    )
-
-    private val autopetSpam by BooleanSetting(
-        name = "Autopet Spam",
-        default = false
-    )
-
-    private val rareDropSpam by BooleanSetting(
-        name = "Rare Drop Messages",
-        default = false
-    )
-
-    private val rareDropDungeonOnly by BooleanSetting(
-        name = "Hide Rare Drops Only In Dungeons",
-        default = false
-    ).dependsOn { rareDropSpam }
-
-    private val shardsSpam by BooleanSetting(
-        name = "Shard Drop Messages",
-        default = false
-    )
-
-    private val ringOfLove by BooleanSetting(
-        name = "Ring of Love Messages",
-        default = false
-    )
-
-    private val farmingFeast by BooleanSetting(
-        name = "Ted Kernel Message",
-        default = false
-    )
-
-    private val muteMessages by BooleanSetting(
-        name = "Mute Messages",
-        default = false
-    )
-
-    private val torrhusMessages by BooleanSetting(
-        name = "Torrhus Messages",
-        default = false
-    )
-
-    private val safariMessages by BooleanSetting(
-        name = "Safari Messages",
-        default = false
-    )
-
-    private val kuudraSpam by BooleanSetting(
-        name = "Kuudra Elle Messages",
-        default = false
-    )
-
-    private val separatorLines by BooleanSetting(
-        name = "Hide Separator Lines",
-        default = false
-    )
-
-    private val ringReminders by BooleanSetting(
-        name = "Hide Repeated Call Reminders",
-        default = false
-    )
-
-    private val bazaarSpam by BooleanSetting(
-        name = "Bazaar Messages",
-        default = false
-    )
-
-    private val sackSpam by BooleanSetting(
-        name = "Sack Spam",
-        default = false
-    )
-
-    private val rareDropActive: Boolean
-        get() = rareDropSpam && (!rareDropDungeonOnly || LocationUtils.isIn(Location.Dungeon))
-
-    private val checks
-        get() = listOf(
-            randomSpam to randomSpamRegex,
-            dungeonSpam to randomDungeonSpawnRegex,
-            autopetSpam to autoPetRegex,
-            rareDropActive to rareDropRegex,
-            shardsSpam to shardRegex,
-            ringOfLove to ringOfLoveRegex,
-            farmingFeast to farmingFeastRegex,
-            muteMessages to muteMessagesRegex,
-            torrhusMessages to torrhusRegex,
-            safariMessages to safariMessagesRegex,
-            kuudraSpam to kuudraRegex,
-            separatorLines to separatorLinesRegex,
-            ringReminders to ringRemindersRegex,
-            bazaarSpam to bazaarRegex,
-            sackSpam to sackRegex
-        )
-
-    @EventHandler
-    fun onChat(event: ChatMessageCancelEvent) {
-        val message = event.unformattedMessage
-
-        if (checks.any { (enabled, regexList) -> enabled && regexList.any { it.containsMatchIn(message) } }) {
-            event.cancel()
-        }
-    }
-
-
-    private val randomSpamRegex = listOf(
+object FilterPatterns {
+    val randomSpam = listOf(
         Regex("""This block is already occupied!"""),
         Regex("""Your Pickaxe ability is on cooldown for .+s\."""),
         Regex("""AUTO-PICKUP! Drop sent to your inventory! \[I GET IT]"""),
@@ -146,8 +22,6 @@ object ChatCleaner : Module(
         Regex("""You sold .+ x.+ for .+"""),
         Regex("""You don't have enough space in your inventory to pick up this item!.+"""),
         Regex("""Inventory full\? Don't forget to check out your Storage inside the SkyBlock Menu!"""),
-        Regex("""This totals \d+ types of materials stashed!"""),
-        Regex(""">>> CLICK HERE to pick them up! <<<"""),
         Regex("""^\s+$"""),
         Regex("""You are not allowed to use Potion Effects.+"""),
         Regex("""You summoned your .+"""),
@@ -177,7 +51,7 @@ object ChatCleaner : Module(
         Regex("""HOPPITY'S HUNT You found a Hitman Egg!""")
     )
 
-    private val randomDungeonSpawnRegex = listOf(
+    val dungeonSpam = listOf(
         Regex("""Creeper Veil Activated!"""),
         Regex("""Creeper Veil De-activated!"""),
         Regex("""\w+ has obtained Revive Stone!"""),
@@ -226,6 +100,7 @@ object ChatCleaner : Module(
         Regex("""\[BOMB] Creeper:.+"""),
         Regex("""\[BOSS].+"""),
         Regex("""\[CROWD] .+"""),
+        Regex("""\[Sacks] .+ item.+"""),
         Regex("""The .+ Trap hit you for .+ damage!"""),
         Regex("""(Healer|Archer|Mage|Tank|Berserk) Milestone.+"""),
         Regex("""Your .+ stats are doubled because you are the only player using this class!"""),
@@ -248,44 +123,32 @@ object ChatCleaner : Module(
         Regex("""Your bone plating reduced the damage you took by .+""")
     )
 
-    val autoPetRegex = listOf(
-        Regex("""Autopet equipped your .+""")
-    )
-
-    val rareDropRegex = listOf(
+    val rareDrops = listOf(
         Regex("""^RARE DROP!(?!.*Ice Spray).+""")
     )
 
-    val shardRegex = listOf(
+    val shardDrops = listOf(
         Regex("""^NAGA.*$"""),
         Regex("""^CHARM.*$"""),
         Regex("""^SALT.*$"""),
         Regex("""LOOT SHARE You received .* Shards for assisting .*!""")
     )
 
-    val ringOfLoveRegex = listOf(
+    val ringOfLove = listOf(
         Regex("""^Your Legendary Ring of Love requires higher quest completion!"""),
         Regex("""^Its stats and effects don't apply!""")
     )
 
-    val farmingFeastRegex = listOf(
+    val tedKernel = listOf(
         Regex("""\[NPC] Feast Chef Ted: Thanks for the donation! I've added a Kernel to your purse.""")
     )
 
-    val muteMessagesRegex = listOf(
-        Regex("""^-{53}$"""),
-        Regex("""^You are currently muted for .+"""),
-        Regex("""^Your mute will expire in .+"""),
-        Regex("""^Find out more here: www\.hypixel\.net/mutes$"""),
-        Regex("""^Mute ID: #.+""")
-    )
-
-    val torrhusRegex = listOf(
+    val torrhusNoise = listOf(
         Regex("""You stick your hand into the honeyhive and feel around..."""),
         Regex("""A Honeybuzz appeared, angry at you for stealing its honey!""")
     )
 
-    val safariMessagesRegex = listOf(
+    val safari = listOf(
         Regex("""^FLOOR DROP! You found .+ on the ground!$"""),
         Regex("""Your Critter Capsule doesn't seem to work on this creature..."""),
         Regex("""You threw a Critter Capsule at the .+!"""),
@@ -305,29 +168,43 @@ object ChatCleaner : Module(
         Regex("""A Gimmiegold appeared out of nowhere and gobbled up your Shining Coin!""")
     )
 
-    val kuudraRegex = listOf(
+    val kuudraElle = listOf(
         Regex("""^\[NPC] Elle:.*$"""),
         Regex("""Elle has been eaten by Kuudra!"""),
         Regex("""You do not have enough tokens to upgrade this perk!"""),
         Regex("""The Supply Chest is too heavy to use abilities while carrying it!""")
     )
 
-    val separatorLinesRegex = listOf(
-        Regex("""▬{5,}"""),
-        Regex("""-{5,}"""),
-        Regex("""^\s*$"""),
+    val separatorNoise = listOf(
         Regex("""^\[hypixel]""")
     )
 
-    val ringRemindersRegex = listOf(
+    val ringReminders = listOf(
         Regex("""(RING\.\.\. ){2,}""")
     )
 
-    val bazaarRegex = listOf(
+    val bazaar = listOf(
         Regex("""^\[Bazaar] Executing instant (sell|buy)\.\.\.""")
     )
 
-    val sackRegex = listOf(
-        Regex("""\[Sacks] .+ item.+""")
+    val autopetAny = Regex("""Autopet equipped your .+""")
+    val autopet = Regex("""^Autopet equipped your \[Lvl (\d+)] (.+)! VIEW RULE(?: \(x(\d+)\))?$""")
+
+    val lootShare = Regex("""^LOOT SHARE! You received (a|\d+x) (.+) Shard from (.+) catching a .+$""")
+
+    val capture = listOf(
+        Regex("""^CAPTURE! You found the (.+), and as a reward it gave you (a|\d+x) .+ Shard!$"""),
+        Regex("""^CAPTURE! You caught a (.+) and gained (a|\d+x) .+ Shard!$""")
+    )
+
+    val hive = Regex("""^HIVE! You found (.+?)(?: x(\d+))? and (.+?)(?: x(\d+))?!$""")
+
+    val hoppityFind = Regex("""^HOPPITY'S HUNT You found (.+) \((\w+)\)!$""")
+    val hoppityDuplicate = Regex("""^DUPLICATE RABBIT! \+([\d,]+) Chocolate$""")
+
+    val stash = Regex("""^You have (\d+) (materials?|items?) stashed away!$""")
+    val stashNoise = listOf(
+        Regex("""This totals \d+ types of materials stashed!"""),
+        Regex(""">>> CLICK HERE to pick them up! <<<""")
     )
 }
