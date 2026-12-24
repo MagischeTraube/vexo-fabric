@@ -8,6 +8,8 @@ import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessageCancelEvent
 import xyz.vexo.features.Module
+import xyz.vexo.utils.Location
+import xyz.vexo.utils.LocationUtils
 import xyz.vexo.utils.modClickableMessage
 import xyz.vexo.utils.modMessage
 import xyz.vexo.utils.removeFormatting
@@ -23,55 +25,64 @@ object ChatFilter : Module(
         HIDE("Hide")
     }
 
+    private enum class RareDropMode(override val displayName: String) : SelectorOption {
+        SHOW("Show"),
+        HIDE("Hide"),
+        HIDE_IN_DUNGEONS("Hide in Dungeons")
+    }
+
     private enum class CompactMode(override val displayName: String) : SelectorOption {
         SHOW("Show"),
         HIDE("Hide"),
         COMPACT("Compact")
     }
 
-    private fun hideable(name: String, description: String = "") =
-        SelectorSetting(name, description, default = HideMode.SHOW)
+    private fun hideable(name: String, default: HideMode, description: String = "") =
+        SelectorSetting(name, description, default)
 
-    private fun compactable(name: String, description: String = "") =
-        SelectorSetting(name, description, default = CompactMode.SHOW)
+    private fun compactable(name: String, default: CompactMode, description: String = "") =
+        SelectorSetting(name, description, default)
 
     private fun format(name: String, default: String, mode: () -> CompactMode) =
         StringSetting(name, "Compact format: & for colors, {placeholders} for values", default)
             .apply { dependsOn { mode() == CompactMode.COMPACT } }
 
-    private val randomSpam by hideable("Random Spam")
-    private val dungeonSpam by hideable("Dungeon Spam")
-    private val rareDrops by hideable("Rare Drop Messages")
-    private val shardDrops by hideable("Shard Drop Messages")
-    private val ringOfLove by hideable("Ring of Love Messages")
-    private val tedKernel by hideable("Ted Kernel Message")
-    private val muteMessages by hideable("Mute Messages")
-    private val safari by hideable("Safari Messages")
-    private val kuudraElle by hideable("Kuudra Elle Messages")
-    private val separatorLines by hideable("Separator Lines", "Removes the lines but keeps the text between them")
-    private val ringReminders by hideable("Repeated Call Reminders")
-    private val bazaar by hideable("Bazaar Messages")
+    private val randomSpam by hideable("Random Spam", HideMode.HIDE)
+    private val dungeonSpam by hideable("Dungeon Spam", HideMode.HIDE)
+    private val rareDrops by SelectorSetting("Rare Drop Messages", default = RareDropMode.HIDE_IN_DUNGEONS)
+    private val shardDrops by hideable("Shard Drop Messages", HideMode.HIDE)
+    private val ringOfLove by hideable("Ring of Love Messages", HideMode.HIDE)
+    private val tedKernel by hideable("Ted Kernel Message", HideMode.HIDE)
+    private val muteMessages by hideable("Mute Messages", HideMode.SHOW)
+    private val safari by hideable("Safari Messages", HideMode.HIDE)
+    private val kuudraElle by hideable("Kuudra Elle Messages", HideMode.HIDE)
+    private val separatorLines by hideable("Separator Lines", HideMode.HIDE, "Removes the lines but keeps the text between them")
+    private val ringReminders by hideable("Repeated Call Reminders", HideMode.SHOW)
+    private val bazaar by hideable("Bazaar Messages", HideMode.SHOW)
 
-    private val autopet by compactable("Autopet Messages")
+    private val autopet by compactable("Autopet Messages", CompactMode.COMPACT)
     private val autopetFormat by format("Autopet Format", "&b&lPET! &f{pet} &7Lvl {level}{count}") { autopet }
 
-    private val lootShare by compactable("Loot Share Messages")
+    private val pickaxeCooldown by compactable("Pickaxe Cooldown Messages", CompactMode.COMPACT)
+    private val pickaxeCooldownFormat by format("Pickaxe Cooldown Format", "&6&lPICKAXE! &7Cooldown: &c{time}s") { pickaxeCooldown }
+
+    private val lootShare by compactable("Loot Share Messages", CompactMode.COMPACT)
     private val lootShareFormat by format("Loot Share Format", "&e&lLS! &7{amount}&a{shard} &7by &b{player}") { lootShare }
 
-    private val capture by compactable("Capture Messages")
+    private val capture by compactable("Capture Messages", CompactMode.COMPACT)
     private val captureFormat by format("Capture Format", "&a&lCAP! &7{amount}&9{creature}") { capture }
 
-    private val torrhus by compactable("Torrhus Messages", "Compact also hides the honeyhive noise")
+    private val torrhus by compactable("Torrhus Messages", CompactMode.COMPACT, "Compact also hides the honeyhive noise")
     private val torrhusFormat by format("Torrhus Format", "&e&lHIVE! &7{count1}&a{item1}&7, {count2}&a{item2}") { torrhus }
 
-    private val hoppity by compactable("Hoppity Messages")
+    private val hoppity by compactable("Hoppity Messages", CompactMode.COMPACT)
     private val hoppityFormat by format("Hoppity Format", "&d&lHOPPITY! &f{rabbit} &7({rarityColor}{rarity}&7)") { hoppity }
     private val hoppityDuplicateFormat by format(
         "Hoppity Duplicate Format",
         "&d&lHOPPITY! &f{rabbit} &7({rarityColor}{rarity}&7) Duplicate &8· &6{chocolate} &7Chocolate"
     ) { hoppity }
 
-    private val stash by compactable("Stash Messages", "Compact also hides the follow-up lines")
+    private val stash by compactable("Stash Messages", CompactMode.SHOW, "Compact also hides the follow-up lines")
     private val stashFormat by format("Stash Format", "&6&lSTASH! &f{count}x {kind} &7— click to view") { stash }
 
     private val rarityColors = mapOf(
@@ -111,7 +122,6 @@ object ChatFilter : Module(
         listOf(
             randomSpam to Patterns.randomSpam,
             dungeonSpam to Patterns.dungeonSpam,
-            rareDrops to Patterns.rareDrops,
             shardDrops to Patterns.shardDrops,
             ringOfLove to Patterns.ringOfLove,
             tedKernel to Patterns.tedKernel,
@@ -122,12 +132,21 @@ object ChatFilter : Module(
             bazaar to Patterns.bazaar
         ).forEach { (mode, patterns) -> if (mode == HideMode.HIDE) addAll(patterns) }
 
+        if (areRareDropsHidden()) addAll(Patterns.rareDrops)
+
         addAll(hiddenWhenCompactable(autopet, listOf(Patterns.autopetAny)))
+        addAll(hiddenWhenCompactable(pickaxeCooldown, listOf(Patterns.pickaxeCooldown)))
         addAll(hiddenWhenCompactable(lootShare, listOf(Patterns.lootShare)))
         addAll(hiddenWhenCompactable(capture, Patterns.capture))
         addAll(hiddenWhenCompactable(torrhus, listOf(Patterns.hive), noise = Patterns.torrhusNoise))
         addAll(hiddenWhenCompactable(hoppity, listOf(Patterns.hoppityFind, Patterns.hoppityDuplicate)))
         addAll(hiddenWhenCompactable(stash, listOf(Patterns.stash), noise = Patterns.stashNoise))
+    }
+
+    private fun areRareDropsHidden(): Boolean = when (rareDrops) {
+        RareDropMode.SHOW -> false
+        RareDropMode.HIDE -> true
+        RareDropMode.HIDE_IN_DUNGEONS -> LocationUtils.isIn(Location.Dungeon)
     }
 
     private fun hiddenWhenCompactable(mode: CompactMode, main: List<Regex>, noise: List<Regex> = emptyList()) = when (mode) {
@@ -166,6 +185,11 @@ object ChatFilter : Module(
         if (autopet == CompactMode.COMPACT) Patterns.autopet.find(message)?.let { match ->
             val (level, pet, count) = match.destructured
             send(autopetFormat, mapOf("level" to level, "pet" to pet, "count" to if (count.isEmpty()) "" else " x$count"))
+            return true
+        }
+
+        if (pickaxeCooldown == CompactMode.COMPACT) Patterns.pickaxeCooldown.find(message)?.let { match ->
+            send(pickaxeCooldownFormat, mapOf("time" to match.groupValues[1]))
             return true
         }
 
