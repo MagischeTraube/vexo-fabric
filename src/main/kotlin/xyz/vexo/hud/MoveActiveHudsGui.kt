@@ -109,8 +109,8 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
 
         init {
             constrain {
-                x = hudElement.x.pixels()
-                y = hudElement.y.pixels()
+                x = (hudElement.x - PADDING_X).pixels()
+                y = (hudElement.y - PADDING_Y).pixels()
                 width = ChildBasedRangeConstraint() + 10.pixels()
                 height = ChildBasedRangeConstraint() + 6.pixels()
             }
@@ -121,8 +121,8 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
                 }
             texts = segments.map { (segment, color) ->
                 HudText(segment.text).constrain {
-                    x = (5 + segment.x * hudElement.scale).pixels()
-                    y = (3 + segment.y * hudElement.scale).pixels()
+                    x = (PADDING_X + segment.x * hudElement.scale).pixels()
+                    y = (PADDING_Y + segment.y * hudElement.scale).pixels()
                     textScale = hudElement.scale.pixels()
                 }.apply { setColor(color) } childOf this
             }
@@ -146,8 +146,8 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
                 val newX = mouseX - dragOffsetX + getLeft()
                 val newY = mouseY - dragOffsetY + getTop()
 
-                val newXClamped = newX.coerceIn(0f, window.getWidth() - getWidth())
-                val newYClamped = newY.coerceIn(0f, window.getHeight() - getHeight())
+                val newXClamped = newX.coerceIn(-PADDING_X.toFloat(), window.getWidth() - getWidth())
+                val newYClamped = newY.coerceIn(-PADDING_Y.toFloat(), window.getHeight() - getHeight())
 
                 setX(newXClamped.pixels())
                 setY(newYClamped.pixels())
@@ -162,8 +162,8 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
                 texts.forEachIndexed { i, text ->
                     val segment = segments[i].first
                     text.setTextScale(hudElement.scale.pixels())
-                    text.setX((5 + segment.x * hudElement.scale).pixels())
-                    text.setY((3 + segment.y * hudElement.scale).pixels())
+                    text.setX((PADDING_X + segment.x * hudElement.scale).pixels())
+                    text.setY((PADDING_Y + segment.y * hudElement.scale).pixels())
                 }
             }
 
@@ -175,13 +175,9 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
          * Saves the current position back to the HUD setting.
          */
         fun savePosition() {
-            // Offset because of border/outline effect (5px left, 3px top)
-            val xOffset = 5
-            val yOffset = 3
-            val xPos = (getLeft() + xOffset).toInt()
-            val yPos = (getTop() + yOffset).toInt()
-            hudSetting.setPos(xPos, yPos)
-
+            // The container is larger than the HUD by the padding, so the HUD itself sits inside it
+            val xPos = (getLeft() + PADDING_X).roundToInt()
+            val yPos = (getTop() + PADDING_Y).roundToInt()
             hudSetting.setPos(xPos, yPos)
         }
     }
@@ -197,5 +193,7 @@ class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
 
     private companion object {
         const val LINE_HEIGHT = 9
+        const val PADDING_X = 5
+        const val PADDING_Y = 3
     }
 }
