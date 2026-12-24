@@ -58,11 +58,12 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | Feature | Description |
 |---|---|
 | **Mineshaft Guide** | HUD for Glacite Mineshafts: mine or leave, fossil, corpses, scrap chance, mob kills and lantern. Needs a `/vexo miningstats` scan |
-| **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap, tungsten, umber and corpses, per session and per Mineshaft. Needs the items to go into your sacks |
+| **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap, tungsten, umber and corpses, per session and per Mineshaft, plus Coins/h over your active mining time. Needs the items to go into your sacks |
 | **Fossil Highlight** | Highlights the fossil blocks in a Mineshaft in a color of your choice |
 | **Lantern Alert** | Reminds you to place a lantern in a Mineshaft and warns before it runs out |
 | **Loadout Swap Reminder** | Reminds you to swap loadouts after entering or leaving a Mineshaft |
 | **Drill Fuel Alert** | Warns you after leaving a Mineshaft if your drill fuel is low |
+| **Mining Consumable Timer** | HUD with the time left on your Powder Pie, Filet O' Fortune, Chilled Pristine Potato and Fiesta Flask, with reminders before they run out. |
 
 </details>
 
@@ -86,6 +87,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | Feature | Description |
 |---|---|
 | **Slayer Helper** | Shows how many Slayer bosses remain and estimates time to the next level |
+| **Gummy Polar Bear Timer** | HUD with the time left on your Re-heated Gummy Polar Bear, with a reminder before it runs out. |
 | **Auto Rejoin** | Automatically rejoins Hypixel SkyBlock after being kicked |
 | **Screenshot Actions** | Adds crop/edit actions to screenshot notifications; supports auto-copy to clipboard |
 | **Inventory Presets** | Slot Binding and Loadouts in one module — each with switchable named presets and its own on/off toggle |
@@ -104,6 +106,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | `/vexo miningstats` | Scans your spawning and Mineshaft loadouts for the Mineshaft Guide |
 | `/vexo miningprofit reset` | Resets the Mineshaft Mining Profit Tracker session |
 | `/vexo mayor` | Updates and shows the current mayor |
+| `/vexo gems` | Shows the best way to sell each gemstone (Bazaar or NPC) |
 | `/recipe [item]` | Opens the custom recipe GUI (when Custom Recipe GUI is enabled) |
 | `/tyfr` | Leaves the party after the current Dungeon or Kuudra run ends |
 | `/kuudrastats [player]` | Shows Kuudra stats for yourself or the given player |
