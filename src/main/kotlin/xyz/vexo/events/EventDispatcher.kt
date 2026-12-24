@@ -130,14 +130,14 @@ object EventDispatcher : IInitializable {
             if (overlay) return@register true
 
             val raw = message.string
-            val cancelEvent = ChatMessageCancelEvent(raw, raw.removeFormatting())
+            val cancelEvent = ChatMessageCancelEvent(raw, raw.removeFormatting(), message)
             cancelEvent.postAndCatch()
             !cancelEvent.isCancelled()
         }
 
         ClientReceiveMessageEvents.ALLOW_CHAT.register(LATE_PHASE) { message, _, _, _, _ ->
             val raw = message.string
-            val cancelEvent = ChatMessageCancelEvent(raw, raw.removeFormatting())
+            val cancelEvent = ChatMessageCancelEvent(raw, raw.removeFormatting(), message)
             cancelEvent.postAndCatch()
             !cancelEvent.isCancelled()
         }
