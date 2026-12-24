@@ -29,7 +29,8 @@ import xyz.vexo.utils.MineshaftCalculator
 import xyz.vexo.utils.MineshaftType
 import xyz.vexo.utils.MayhemBuff
 import xyz.vexo.utils.MayorState
-import xyz.vexo.utils.FiestaFlaskTracker
+import xyz.vexo.utils.ConsumableTracker
+import xyz.vexo.utils.ConsumableTracker.Consumable
 import xyz.vexo.utils.MayorTracker
 import xyz.vexo.utils.MineshaftUtils
 import xyz.vexo.utils.MiningLoadout
@@ -69,7 +70,7 @@ object MineshaftGuide : Module(
         NONE("None")
     }
 
-    /** Whether the calculation counts a Fiesta Flask: as [FiestaFlaskTracker] detects it, or fixed. */
+    /** Whether the calculation counts a Fiesta Flask: as [ConsumableTracker] detects it, or fixed. */
     private enum class FlaskChoice(override val displayName: String) : SelectorOption {
         AUTO("Auto"),
         FORCE_ON("Force On"),
@@ -195,14 +196,14 @@ object MineshaftGuide : Module(
     fun isFiestaActive(): Boolean = selectedMayor().hasFiesta
 
     /**
-     * Whether a Fiesta Flask counts, detected by the [FiestaFlaskTracker] or as set in the settings; it does
+     * Whether a Fiesta Flask counts, detected by the [ConsumableTracker] or as set in the settings; it does
      * nothing without the Fiesta.
      *
      * @param fiesta Whether the Fiesta is active, by default as [isFiestaActive] says.
      */
     fun isFlaskActive(fiesta: Boolean = isFiestaActive()): Boolean =
         fiesta && when (useFlask) {
-            FlaskChoice.AUTO -> FiestaFlaskTracker.isActive
+            FlaskChoice.AUTO -> ConsumableTracker.isFlaskActive
             FlaskChoice.FORCE_ON -> true
             FlaskChoice.FORCE_OFF -> false
         }
@@ -282,11 +283,13 @@ object MineshaftGuide : Module(
         refinedMineral = GemstonePrices.sellPrice(REFINED_MINERAL_ID, pricing)
     )
 
-    private fun MiningLoadout.toInputs() = LoadoutInputs(
+    private fun MiningLoadout.toInputs(inShaft: Boolean) = LoadoutInputs(
         miningSpeed = stat(MiningStat.MINING_SPEED),
-        miningFortune = stat(MiningStat.MINING_FORTUNE),
+        miningFortune = stat(MiningStat.MINING_FORTUNE) +
+            if (ConsumableTracker.isActive(Consumable.FILET_O_FORTUNE)) ConsumableTracker.FILET_FORTUNE else 0.0,
         gemstoneFortune = stat(MiningStat.GEMSTONE_FORTUNE),
-        pristine = stat(MiningStat.PRISTINE),
+        pristine = stat(MiningStat.PRISTINE) +
+            if (inShaft && ConsumableTracker.isActive(Consumable.CHILLED_PRISTINE_POTATO)) ConsumableTracker.POTATO_PRISTINE else 0.0,
         miningSpeedBoost = perks["Pickobulus"]?.enabled != true,
         omelette = perks.values.any { it.bonusLevel > 0 },
         coreOfTheMountain = perks["Core of the Mountain"]?.level ?: 0,
@@ -304,8 +307,8 @@ object MineshaftGuide : Module(
         val mining = stats.mining ?: return null
         val placed = lantern.lantern
         return ShaftInputs(
-            spawning = spawning.toInputs(),
-            mining = mining.toInputs(),
+            spawning = spawning.toInputs(inShaft = false),
+            mining = mining.toInputs(inShaft = true),
             // Rolled when the shaft spawns, so the tree you spawn with counts
             surveyor = spawning.perk("Surveyor"),
             deadMansChest = spawning.perk("Dead Man's Chest"),
