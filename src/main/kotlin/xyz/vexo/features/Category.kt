@@ -7,6 +7,7 @@ enum class Category(val displayName: String) {
     DUNGEONS("Dungeons"),
     KUUDRA("Kuudra"),
     MINING("Mining"),
+    SLAYER("Slayer"),
     CHAT("Chat"),
     MISC("Misc");
 
