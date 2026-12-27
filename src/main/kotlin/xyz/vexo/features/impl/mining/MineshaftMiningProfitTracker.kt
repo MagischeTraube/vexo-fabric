@@ -1,6 +1,7 @@
 package xyz.vexo.features.impl.mining
 
 import kotlin.math.min
+import kotlin.math.roundToInt
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
@@ -63,6 +64,9 @@ object MineshaftMiningProfitTracker : Module(
     /** Below this the profit per hour says nothing. */
     private const val MIN_RATE_SECONDS = 20L
 
+    /** Below this the sack changes of a world give no usable amount per block. */
+    private const val MIN_SAMPLE_BLOCKS = 10
+
     private const val SCRAP_ID = "SUSPICIOUS_SCRAP"
     private const val GLOSSY_ID = "GLOSSY_GEMSTONE"
 
@@ -76,6 +80,9 @@ object MineshaftMiningProfitTracker : Module(
 
     /** "+73.2 Mining (1,234,567/0)", the part in brackets changes with every block. */
     private val miningXpRegex = Regex("""\+[\d,.]+ Mining \([^)]+\)""")
+
+    /** "PRISTINE! You found ❈ Flawed Jade Gemstone x24!" */
+    private val pristineRegex = Regex("""^PRISTINE! You found (?:\S+ )?Flawed (\w+) Gemstone x([\d,]+)!$""")
 
     private val corpseHeaderRegex = Regex("""^(LAPIS|UMBER|TUNGSTEN|VANGUARD) CORPSE LOOT!$""")
     private val sackGemRegex = Regex("""^(?:\S+ )?(Rough|Flawed|Fine) (\w+) Gemstones?$""", RegexOption.IGNORE_CASE)
@@ -133,6 +140,12 @@ object MineshaftMiningProfitTracker : Module(
         true
     )
 
+    private val estimateLast by BooleanSetting(
+        "Estimate Last Items",
+        "Estimates what you mined after the last sack message when you change the world",
+        true
+    )
+
     private val priceSettings = PriceSettings(
         npcOnlyOption = true
     )
@@ -168,6 +181,15 @@ object MineshaftMiningProfitTracker : Module(
 
     private val pending = HashMap<String, Int>()
 
+    /** Flawed Gemstones from Pristine procs since the last sack message of this world. */
+    private val pristine = HashMap<ShaftGem, Int>()
+
+    /** Sack changes of the current world, what the estimate goes by. */
+    private val worldLoot = MiningLoot()
+
+    private var blocks = 0
+    private var blocksAtSack = 0
+
     private var lootType: CorpseType? = null
     private var inRewards = false
     private var lootStart = 0L
@@ -191,6 +213,7 @@ object MineshaftMiningProfitTracker : Module(
         sessionLoot.clear()
         mineshaftLoot.clear()
         pending.clear()
+        clearSample()
         lootType = null
         activeSeconds = 0L
         lastMined = 0L
@@ -201,21 +224,68 @@ object MineshaftMiningProfitTracker : Module(
 
     @EventHandler
     fun onWorldJoin(event: WorldJoinEvent) {
-        if (inMineshaft && mineshaftSummary) sendSummary()
+        val estimated = if (estimateLast) addEstimate() else 0.0
+        if (mineshaftSummary) {
+            if (inMineshaft) {
+                sendSummary(estimated)
+            } else if (estimated > 0) {
+                modMessage("§6Dwarven Mines: §e~${formatCoins(estimated)} added as an estimate, there was no sack message")
+            }
+        }
+        clearSample()
         inMineshaft = false
         mineshaftLoot.clear()
         lootType = null
     }
 
     /** Sends the profit of the Mineshaft you just left. */
-    private fun sendSummary() {
+    private fun sendSummary(estimated: Double) {
         val s = snapshot(mineshaftLoot)
         modMessage(
             "§6Last Mineshaft: §f${formatCoins(s.total)} §7(Gemstones §f${formatCoins(s.gemCoins)}§7, " +
                     "Glossy §f${formatCoins(s.glossyCoins)}§7, Scrap §f${formatCoins(s.scrapCoins)}§7, " +
                     "Dwarven Metals §f${formatCoins(s.metalCoins)}§7, " +
-                    "Corpses §f${formatCoins(s.corpseCoins)}§7)"
+                    "Corpses §f${formatCoins(s.corpseCoins)}§7)" +
+                    if (estimated > 0) " §e(Estimate: includes ~${formatCoins(estimated)})" else ""
         )
+    }
+
+    private fun clearSample() {
+        pristine.clear()
+        worldLoot.clear()
+        blocks = 0
+        blocksAtSack = 0
+    }
+
+    /**
+     * Adds what was mined after the last sack message of this world to the session.
+     *
+     * @return Coins of what was added.
+     */
+    private fun addEstimate(): Double {
+        val added = MiningLoot()
+        pristine.forEach { (gem, amount) -> added.gems[gem to GemTier.FLAWED] = amount }
+
+        val missing = blocks - blocksAtSack
+        if (blocksAtSack >= MIN_SAMPLE_BLOCKS && missing > 0) {
+            fun share(amount: Int) = (amount.toDouble() * missing / blocksAtSack).roundToInt()
+
+            for ((key, amount) in worldLoot.gems) {
+                if (key.second != GemTier.ROUGH) continue
+                val part = share(amount)
+                if (part > 0) added.gems[key] = part
+            }
+            for ((id, amount) in worldLoot.metals) {
+                val part = share(amount)
+                if (part > 0) added.metals[id] = part
+            }
+        }
+
+        for (loot in listOfNotNull(sessionLoot, mineshaftLoot.takeIf { inMineshaft })) {
+            added.gems.forEach { (key, amount) -> loot.gems.merge(key, amount, Int::plus) }
+            added.metals.forEach { (id, amount) -> loot.metals.merge(id, amount, Int::plus) }
+        }
+        return snapshot(added).total
     }
 
     /**
@@ -236,7 +306,11 @@ object MineshaftMiningProfitTracker : Module(
     fun onSack(event: SackUpdateEvent) {
         val inArea = inMiningArea()
         val counts = inArea || nowSeconds() - lastInArea <= SACK_GRACE_SECONDS
-        val activeLoots = listOfNotNull(sessionLoot.takeIf { counts }, mineshaftLoot.takeIf { LocationUtils.isIn(Location.Mineshaft) })
+        val activeLoots = listOfNotNull(sessionLoot.takeIf { counts }, mineshaftLoot.takeIf { LocationUtils.isIn(Location.Mineshaft) }, worldLoot.takeIf { inArea })
+        if (inArea) {
+            blocksAtSack = blocks
+            pristine.clear()
+        }
 
         for (change in event.changes) {
             val name = change.itemName.trim()
@@ -273,6 +347,14 @@ object MineshaftMiningProfitTracker : Module(
     }
 
     private fun handleLine(line: String) {
+        pristineRegex.matchEntire(line)?.let { match ->
+            if (!inMiningArea()) return
+            val gem = ShaftGem.fromName(match.groupValues[1]) ?: return
+            val amount = match.groupValues[2].replace(",", "").toIntOrNull() ?: return
+            pristine.merge(gem, amount, Int::plus)
+            return
+        }
+
         corpseHeaderRegex.matchEntire(line)?.let { header ->
             startCorpse(CorpseType.fromName(header.groupValues[1]) ?: return)
             return
@@ -458,6 +540,7 @@ object MineshaftMiningProfitTracker : Module(
         if (xp == lastMiningXp) return
         lastMiningXp = xp
         lastMined = nowSeconds()
+        if (inMiningArea()) blocks++
     }
 
     /** Adds the time since the last tick to the active time, if it counts. */
