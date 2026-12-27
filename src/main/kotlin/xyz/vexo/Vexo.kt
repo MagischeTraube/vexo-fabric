@@ -29,6 +29,7 @@ import xyz.vexo.features.impl.mining.*
 import xyz.vexo.features.impl.slayer.*
 import xyz.vexo.utils.*
 import xyz.vexo.features.impl.misc.recipe.RecipeRepository
+import xyz.vexo.features.impl.misc.reminders.Reminders
 
 
 object Vexo : ClientModInitializer {
@@ -97,7 +98,7 @@ object Vexo : ClientModInitializer {
 			GummyPolarBearTimer, SlayerHelper,
 
 			// misc
-			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, ScreenshotActions,
+			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, Reminders, ScreenshotActions,
 			TimeChanger,
 
 			// chat

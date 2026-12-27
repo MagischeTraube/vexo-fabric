@@ -88,6 +88,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 |---|---|
 | **Slayer Helper** | Shows how many Slayer bosses remain and estimates time to the next level |
 | **Gummy Polar Bear Timer** | HUD with the time left on your Re-heated Gummy Polar Bear, with a reminder before it runs out. |
+| **Reminders** | Reminds you of daily resets (Fetchur, commissions, Heavy Pearls), cooldowns (Puzzler, Ubik's Cube, pests) and expiring buffs (Booster Cookie, God Potion). Add your own with `/vexo reminder` |
 | **Auto Rejoin** | Automatically rejoins Hypixel SkyBlock after being kicked |
 | **Screenshot Actions** | Adds crop/edit actions to screenshot notifications; supports auto-copy to clipboard |
 | **Inventory Presets** | Slot Binding and Loadouts in one module — each with switchable named presets and its own on/off toggle |
