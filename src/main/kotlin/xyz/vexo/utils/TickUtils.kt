@@ -1,18 +1,19 @@
 package xyz.vexo.utils
 
+import xyz.vexo.Vexo.mc
 import xyz.vexo.events.impl.ClientTickEvent
 import xyz.vexo.events.impl.ServerTickEvent
 import xyz.vexo.events.EventBus
 import xyz.vexo.events.EventHandler
 
 /**
- * This class is used to schedule actions to be executed after a specified number of game ticks.
- * It uses the Event Bus to listen for ClientTickEvents and execute the scheduled actions when the time is right.
+ * Runs actions on the client thread after a number of client or server ticks.
+ * Actions can be scheduled from any thread, also from inside another scheduled action.
  */
 object TickScheduler {
 
-    private val clientTasks = mutableListOf<ScheduledTask>()
-    private val serverTasks = mutableListOf<ScheduledTask>()
+    private val clientQueue = TickQueue()
+    private val serverQueue = TickQueue()
 
     init {
         EventBus.subscribe(this)
@@ -20,47 +21,45 @@ object TickScheduler {
 
     @EventHandler
     fun onClientTick(event: ClientTickEvent) {
-        processTasks(clientTasks)
+        clientQueue.tick()
     }
 
+    // Server ticks arrive on the network thread
     @EventHandler
     fun onServerTick(event: ServerTickEvent) {
-        processTasks(serverTasks)
+        mc.execute(serverQueue::tick)
     }
 
-    private fun processTasks(tasks: MutableList<ScheduledTask>) {
-        val iterator = tasks.iterator()
+    fun scheduleClient(ticks: Int, action: () -> Unit) = clientQueue.schedule(ticks, action)
 
-        while (iterator.hasNext()) {
-            val task = iterator.next()
-            task.remainingTicks--
+    fun scheduleServer(ticks: Int, action: () -> Unit) = serverQueue.schedule(ticks, action)
+}
 
-            if (task.remainingTicks <= 0) {
-                try {
-                    task.action()
-                } catch (e: Exception) {
-                    logError(e, this)
-                } finally {
-                    iterator.remove()
-                }
-            }
+private class TickQueue {
+
+    private class ScheduledTask(val dueTick: Long, val action: () -> Unit)
+
+    private var currentTick = 0L
+    private var tasks = listOf<ScheduledTask>()
+
+    @Synchronized
+    fun schedule(ticks: Int, action: () -> Unit) {
+        tasks += ScheduledTask(currentTick + ticks.coerceAtLeast(1), action)
+    }
+
+    fun tick() {
+        takeDueTasks().forEach { task ->
+            runCatching(task.action).onFailure { logError(it, this) }
         }
     }
 
-    fun scheduleClient(ticks: Int, action: () -> Unit) {
-        val safeTicks = ticks.coerceAtLeast(1)
-        clientTasks += ScheduledTask(safeTicks, action)
+    @Synchronized
+    private fun takeDueTasks(): List<ScheduledTask> {
+        currentTick++
+        val (due, waiting) = tasks.partition { it.dueTick <= currentTick }
+        tasks = waiting
+        return due
     }
-
-    fun scheduleServer(ticks: Int, action: () -> Unit) {
-        val safeTicks = ticks.coerceAtLeast(1)
-        serverTasks += ScheduledTask(safeTicks, action)
-    }
-
-    private data class ScheduledTask(
-        var remainingTicks: Int,
-        val action: () -> Unit
-    )
 }
 
 /**
