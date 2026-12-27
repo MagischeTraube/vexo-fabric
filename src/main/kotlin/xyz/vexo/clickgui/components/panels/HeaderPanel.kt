@@ -1,89 +1,92 @@
 package xyz.vexo.clickgui.components.panels
 
 import gg.essential.elementa.UIComponent
-import gg.essential.elementa.components.*
+import gg.essential.elementa.components.UIBlock
+import gg.essential.elementa.components.UIContainer
 import gg.essential.elementa.components.UIRoundedRectangle
-import gg.essential.elementa.components.input.UITextInput
-import gg.essential.elementa.constraints.*
+import gg.essential.elementa.constraints.CenterConstraint
 import gg.essential.elementa.dsl.*
+import xyz.vexo.clickgui.components.GuiText
+import xyz.vexo.clickgui.components.guiTextInput
+import xyz.vexo.clickgui.theme.GuiFont
 import xyz.vexo.Vexo
 import xyz.vexo.clickgui.gpx
+import xyz.vexo.clickgui.textScale
 import xyz.vexo.clickgui.gsib
+import xyz.vexo.clickgui.theme.SmoothFont
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.Theme.withAlpha
 import xyz.vexo.clickgui.theme.colorTo
 
 class HeaderPanel(
     private val onSearchUpdate: (String) -> Unit,
-    private val onOpenSettings: () -> Unit = {}
+    private val onOpenSettings: () -> Unit
 ) : UIContainer() {
+
+    private val searchInput = guiTextInput("Search...")
 
     init {
         constrain {
             width = 100.percent()
-            height = 44.gpx()
+            height = HEIGHT.gpx()
         }
 
-        setupHeader()
-    }
-
-    private fun setupHeader() {
-        UIRoundedRectangle(5f).constrain {
-            width = 100.percent()
-            height = 100.percent()
-        }.setColor(Theme.header()) childOf this
-
-        UIBlock(Theme.glassEdge()).constrain {
-            width = 100.percent()
-            height = 1.gpx()
-        } childOf this
-
-        UIBlock(Theme.divider()).constrain {
-            y = 0.pixels(true)
-            width = 100.percent()
-            height = 1.gpx()
-        } childOf this
-
-        UIText("VEXO").constrain {
+        GuiText("VEXO", GuiFont.bold).constrain {
             x = 14.gpx()
             y = CenterConstraint()
-            textScale = 2.gpx()
+            textScale = 2.textScale()
         }.setColor(Theme.accent()) childOf this
 
-        UIText("v${Vexo.version}").constrain {
+        GuiText("v${Vexo.version}").constrain {
             x = gsib(6f)
             y = CenterConstraint() + 3.gpx()
-            textScale = 1.gpx()
+            textScale = 1.textScale()
         }.setColor(Theme.textMuted()) childOf this
 
         createSettingsButton() childOf this
         createSearchBox() childOf this
+
+        UIBlock(Theme.divider()).constrain {
+            y = 0.pixels(true)
+            width = 100.percent()
+            height = 1.pixel()
+        } childOf this
+    }
+
+    fun restoreSearch(text: String) {
+        searchInput.setText(text)
+        searchInput.setColor(Theme.textPrimary())
+    }
+
+    fun clearSearch() {
+        if (searchInput.getText().isNotEmpty()) searchInput.setText("")
+        searchInput.setColor(Theme.textMuted())
     }
 
     private fun createSettingsButton(): UIComponent {
         val button = UIContainer().constrain {
             x = 12.gpx(true)
             y = CenterConstraint()
-            width = 26.gpx()
-            height = 26.gpx()
+            width = 22.gpx()
+            height = 22.gpx()
         }
 
-        val bg = UIRoundedRectangle(7f).constrain {
+        val background = UIRoundedRectangle(4f).constrain {
             width = 100.percent()
             height = 100.percent()
-        }.setColor(Theme.card()) childOf button
+        }.setColor(Theme.control()) childOf button
 
-        listOf(8f, 13f, 18f).forEach { yy ->
-            UIRoundedRectangle(1f).constrain {
+        listOf(7f, 10.5f, 14f).forEach { lineY ->
+            UIBlock(Theme.textPrimary()).constrain {
                 x = CenterConstraint()
-                y = yy.gpx()
-                width = 12.gpx()
-                height = 2.gpx()
-            }.setColor(Theme.textPrimary()) childOf button
+                y = lineY.gpx()
+                width = 10.gpx()
+                height = 1.gpx()
+            } childOf button
         }
 
-        button.onMouseEnter { bg.colorTo(Theme.accent()) }
-        button.onMouseLeave { bg.colorTo(Theme.card()) }
+        button.onMouseEnter { background.colorTo(Theme.accent()) }
+        button.onMouseLeave { background.colorTo(Theme.control()) }
         button.onMouseClick {
             it.stopPropagation()
             onOpenSettings()
@@ -94,45 +97,58 @@ class HeaderPanel(
 
     private fun createSearchBox(): UIComponent {
         val container = UIContainer().constrain {
-            x = 46.gpx(true)
+            x = 40.gpx(true)
             y = CenterConstraint()
-            width = 200.gpx()
-            height = 26.gpx()
+            width = 170.gpx()
+            height = 22.gpx()
         }
 
-        val glow = UIRoundedRectangle(8f).constrain {
-            x = (-2).gpx()
-            y = (-2).gpx()
-            width = 100.percent() + 4.gpx()
-            height = 100.percent() + 4.gpx()
+        val focusRing = UIRoundedRectangle(5f).constrain {
+            x = (-1).pixels()
+            y = (-1).pixels()
+            width = 100.percent() + 2.pixels()
+            height = 100.percent() + 2.pixels()
         }.setColor(Theme.accent().withAlpha(0)) childOf container
 
-        UIRoundedRectangle(6f).constrain {
+        UIRoundedRectangle(4f).constrain {
             width = 100.percent()
             height = 100.percent()
-        }.setColor(Theme.inputBackground()) childOf container
+        }.setColor(Theme.control()) childOf container
 
-        val searchBox = UITextInput("Search...").constrain {
+        GuiText(SmoothFont.SEARCH_ICON.toString()).constrain {
             x = 8.gpx()
-            y = CenterConstraint() + 6.gpx()
-            width = 100.percent() - 16.gpx()
-            height = 100.percent()
-        }.apply {
-            setTextScale(1.3f.gpx())
-        } childOf container
+            y = CenterConstraint()
+            textScale = 1.2f.textScale()
+        }.setColor(Theme.textMuted()) childOf container
 
-        searchBox.onMouseClick {
-            searchBox.grabWindowFocus()
+        searchInput.constrain {
+            x = 24.gpx()
+            y = CenterConstraint() + 1.gpx()
+            width = 100.percent() - 32.gpx()
+            height = 10.gpx()
+        }.setTextScale(1.textScale())
+        searchInput.setColor(Theme.textMuted())
+        searchInput childOf container
+
+        container.onMouseClick {
+            searchInput.grabWindowFocus()
             it.stopPropagation()
         }
 
-        searchBox.onFocus { glow.colorTo(Theme.glow(70)) }
-        searchBox.onFocusLost { glow.colorTo(Theme.accent().withAlpha(0)) }
-
-        searchBox.onUpdate { text ->
-            onSearchUpdate(text)
+        searchInput.onFocus {
+            focusRing.colorTo(Theme.glow(200))
+            searchInput.setColor(Theme.textPrimary())
         }
+        searchInput.onFocusLost {
+            focusRing.colorTo(Theme.accent().withAlpha(0))
+            if (searchInput.getText().isEmpty()) searchInput.setColor(Theme.textMuted())
+        }
+        searchInput.onUpdate { onSearchUpdate(it) }
 
         return container
+    }
+
+    companion object {
+        const val HEIGHT = 38f
     }
 }

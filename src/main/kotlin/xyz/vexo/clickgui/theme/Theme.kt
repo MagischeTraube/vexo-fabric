@@ -23,9 +23,8 @@ object Theme {
     fun accent(): Color = GuiPrefs.accentColor
     fun accentHover(): Color = mix(accent(), Color.BLACK, 0.18f)
 
-    fun header(): Color = glass(ClickGuiColor.HEADER_COLOR, 205)
-    fun sidebar(): Color = glass(ClickGuiColor.BACKGROUND_COLOR, 175)
-    fun panel(): Color = glass(ClickGuiColor.BACKGROUND_COLOR, 160)
+    fun window(): Color = glass(ClickGuiColor.BACKGROUND_COLOR, 235)
+    fun windowBorder(): Color = ClickGuiColor.TOGGLE_OFF_COLOR
     fun panelDark(): Color = glass(ClickGuiColor.DARK_BACKGROUND_COLOR, 185)
 
     fun card(): Color = glass(ClickGuiColor.CARD_BG, 190)
@@ -33,20 +32,26 @@ object Theme {
     /** Active card: accent-tinted so it follows the chosen accent color. */
     fun cardActive(): Color = glass(mix(ClickGuiColor.CARD_BG, accent(), 0.28f), 215)
 
+    fun control(): Color = ClickGuiColor.CONTROL_COLOR
+    fun navButton(): Color = rowHighlight(16)
+    fun navButtonHover(): Color = rowHighlight(30)
+    fun navButtonSelected(): Color = accent().withAlpha(70)
+    fun settingCategory(): Color = accent().withAlpha(45)
+    fun settingCategoryHover(): Color = accent().withAlpha(75)
+    fun moduleRow(): Color = rowHighlight(11)
+    fun moduleRowHover(): Color = rowHighlight(20)
+    fun rowHighlight(alpha: Int = 14): Color = Color(255, 255, 255, alpha)
     fun inputBackground(): Color = glass(ClickGuiColor.GRAY_TEXT_INPUT_BACKGROUND_COLOR, 200)
     fun overlayScrim(): Color = Color(0, 0, 0, 150)
 
     fun divider(): Color = ClickGuiColor.SEPARATOR_COLOR.withAlpha(140)
-    /** Faint top-edge highlight that sells the glass look. */
-    fun glassEdge(): Color = Color(255, 255, 255, if (GuiPrefs.blurGlass) 24 else 12)
 
     /** Soft accent glow color; transparent when glow is disabled. */
     fun glow(alpha: Int = 70): Color = if (GuiPrefs.glow) accent().withAlpha(alpha) else accent().withAlpha(0)
-    /** Faux drop-shadow color; transparent when shadows are disabled. */
-    fun shadow(alpha: Int = 90): Color = Color(0, 0, 0, if (GuiPrefs.shadows) alpha else 0)
 
     fun textPrimary(): Color = ClickGuiColor.WHITE_TEXT_COLOR
     fun textMuted(): Color = ClickGuiColor.GRAY_TEXT_COLOR
+    fun accentText(): Color = mix(accent(), Color.WHITE, 0.45f)
     fun textOnAccent(): Color = ClickGuiColor.WHITE_TEXT_COLOR
 
     fun toggleOff(): Color = ClickGuiColor.TOGGLE_OFF_COLOR

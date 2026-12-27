@@ -3,12 +3,13 @@ package xyz.vexo.clickgui.components.settings
 import java.awt.Color
 import gg.essential.elementa.components.UIContainer
 import gg.essential.elementa.components.UIRoundedRectangle
-import gg.essential.elementa.components.UIText
 import gg.essential.elementa.dsl.*
+import xyz.vexo.clickgui.components.GuiText
 import xyz.vexo.clickgui.components.AlphaBar
 import xyz.vexo.clickgui.components.HueBar
 import xyz.vexo.clickgui.components.SvBox
 import xyz.vexo.clickgui.gpx
+import xyz.vexo.clickgui.textScale
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.config.impl.ColorSetting
 
@@ -46,17 +47,17 @@ class ColorSettingComponent(
             height = 30.gpx()
         }
 
-        UIText(setting.name).constrain {
-            x = 14.gpx()
-            y = 8.gpx()
-            textScale = 1.gpx()
+        GuiText(setting.name).constrain {
+            x = 12.gpx()
+            y = 11.gpx()
+            textScale = 1.textScale()
         }.setColor(Theme.textPrimary()) childOf this
 
         colorPreview = UIRoundedRectangle(4f).constrain {
-            x = 14.gpx(true)
-            y = 6.gpx()
+            x = 12.gpx(true)
+            y = 7.gpx()
             width = 30.gpx()
-            height = 20.gpx()
+            height = 16.gpx()
         }.apply { setColor(initial) } childOf this
 
         colorPreview.onMouseClick { toggleExpanded() }
@@ -65,9 +66,9 @@ class ColorSettingComponent(
                 if (setting.allowAlpha) SPACING + AlphaBar.HEIGHT else 0f
 
         sliderContainer = UIContainer().constrain {
-            x = 14.gpx()
+            x = 12.gpx()
             y = 32.gpx()
-            width = 100.percent() - 28.gpx()
+            width = 100.percent() - 24.gpx()
             height = contentHeight.gpx()
         } childOf this
 

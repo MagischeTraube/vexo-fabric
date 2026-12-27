@@ -3,6 +3,7 @@ package xyz.vexo.features.impl.mining
 import kotlin.math.min
 import kotlin.math.roundToInt
 import xyz.vexo.Vexo.mc
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.PriceSettings
@@ -97,6 +98,10 @@ object MineshaftMiningProfitTracker : Module(
     /** Loot whose item id does not follow from its name. */
     private val specialLootIds = mapOf("Enchanted Book (Ice Cold I)" to "ENCHANTMENT_ICE_COLD_I")
 
+    private val lootCategory = SettingCategory("Counted Loot")
+    private val displayCategory = SettingCategory("Display")
+    private val priceCategory = SettingCategory("Prices")
+
     private val hud by HudSetting(
         name = "Move HUD",
         description = "Position of the Mineshaft Mining Profit Tracker",
@@ -110,35 +115,39 @@ object MineshaftMiningProfitTracker : Module(
     )
 
     private val showGemstones by BooleanSetting("Gemstones", "Gemstones that came into your sacks", true)
+        .category(lootCategory)
     private val showMetals by BooleanSetting(
         "Dwarven Metals",
         "Enchanted Tungsten, Umber, Glacite, Mithril and Titanium that came into your sacks",
         true
-    )
+    ).category(lootCategory)
     private val showGlossy by BooleanSetting("Glossy Gemstones", "Glossy Gemstones that came into your sacks", true)
+        .category(lootCategory)
     private val showScrap by BooleanSetting("Scrap", "Suspicious Scrap that came into your sacks", true)
+        .category(lootCategory)
     private val showCorpses by BooleanSetting("Corpses", "Loot of the corpses you opened minus the keys they used", true)
+        .category(lootCategory)
     private val showMineshaft by BooleanSetting(
         "This Mineshaft",
         "Profit of the Mineshaft you are in: Gemstones, Glossy Gemstones, Scrap, Dwarven Metals and Corpses, even those turned off above",
         true
-    )
+    ).category(displayCategory)
     private val showPerHour by BooleanSetting(
         "Coins/h",
         "Session total per hour of active time. In a Mineshaft the time always runs",
         true
-    )
+    ).category(displayCategory)
     private val pauseAfter by SliderSetting(
         "Pause After (s)",
         "Seconds without a mined block in the Dwarven Mines before the time per hour stops",
         10.0, 5.0, 180.0, 1.0
-    ).apply { dependsOn { showPerHour } }
+    ).apply { dependsOn { showPerHour } }.category(displayCategory)
 
     private val mineshaftSummary by BooleanSetting(
         "Mineshaft Summary",
         "Chat message with the profit of a Mineshaft right after you left it",
         true
-    )
+    ).category(displayCategory)
 
     private val estimateLast by BooleanSetting(
         "Estimate Last Items",
@@ -148,7 +157,7 @@ object MineshaftMiningProfitTracker : Module(
 
     private val priceSettings = PriceSettings(
         npcOnlyOption = true
-    )
+    ).category(priceCategory)
 
     private class MiningLoot {
         val gems = HashMap<Pair<ShaftGem, GemTier>, Int>()

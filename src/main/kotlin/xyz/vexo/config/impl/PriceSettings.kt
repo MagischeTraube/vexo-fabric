@@ -1,6 +1,7 @@
 package xyz.vexo.config.impl
 
 import xyz.vexo.config.Setting
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.utils.BazaarPrice
 import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.PriceSource
@@ -60,6 +61,8 @@ class PriceSettings(
             npc = npcOnly,
             source = source
         )
+
+    fun category(category: SettingCategory): PriceSettings = apply { all.forEach { it.category(category) } }
 
     override fun iterator(): Iterator<Setting<*>> = all.iterator()
 }

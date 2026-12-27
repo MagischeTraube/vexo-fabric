@@ -15,6 +15,7 @@ import gg.essential.elementa.dsl.*
 import gg.essential.elementa.effects.OutlineEffect
 import gg.essential.universal.UScreen
 import net.minecraft.client.gui.screens.Screen
+import xyz.vexo.clickgui.fitGuiScaleTo
 import xyz.vexo.clickgui.gpx
 import xyz.vexo.clickgui.gsib
 import xyz.vexo.clickgui.theme.Theme
@@ -37,6 +38,7 @@ class InventoryPresetGui(
     }
 
     init {
+        fitGuiScaleTo(384f, 360f)
         val scrim = UIBlock(Theme.overlayScrim()).constrain {
             width = 100.percent()
             height = 100.percent()

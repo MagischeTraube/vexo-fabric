@@ -1,46 +1,48 @@
 package xyz.vexo.clickgui
 
 import gg.essential.elementa.ElementaVersion
+import gg.essential.elementa.UIComponent
 import gg.essential.elementa.WindowScreen
-import gg.essential.elementa.components.*
-import gg.essential.elementa.constraints.*
+import gg.essential.elementa.components.UIBlock
+import gg.essential.elementa.components.UIContainer
+import gg.essential.elementa.components.UIRoundedRectangle
+import gg.essential.elementa.constraints.CenterConstraint
+import gg.essential.elementa.constraints.FillConstraint
+import gg.essential.elementa.constraints.SiblingConstraint
 import gg.essential.elementa.dsl.*
 import gg.essential.universal.UKeyboard
+import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.components.Tooltip
 import xyz.vexo.clickgui.components.panels.CategoryPanel
+import xyz.vexo.clickgui.components.panels.CategoryPanel.Nav
 import xyz.vexo.clickgui.components.panels.GuiSettingsOverlay
 import xyz.vexo.clickgui.components.panels.HeaderPanel
 import xyz.vexo.clickgui.components.panels.ModulePanel
-import xyz.vexo.clickgui.components.panels.SettingsPanel
 import xyz.vexo.clickgui.theme.Theme
+import xyz.vexo.clickgui.theme.Theme.withAlpha
 import xyz.vexo.clickgui.theme.colorTo
-import xyz.vexo.clickgui.theme.heightTo
-import xyz.vexo.clickgui.theme.widthTo
+import xyz.vexo.clickgui.theme.yTo
 import xyz.vexo.config.ConfigManager
 import xyz.vexo.config.impl.KeybindSetting
 import xyz.vexo.features.Category
-import xyz.vexo.Vexo.mc
 import xyz.vexo.utils.runAfterClientTicks
 
-/**
- * Main configuration GUI — "Dark Glassmorphism" build. Three glass panels (categories / modules /
- * settings) under a glass header, with an animated open transition, a tooltip layer and an effects
- * overlay. Layout scale follows [GuiPrefs.scale].
- */
 class ClickGui : WindowScreen(ElementaVersion.V10) {
 
-    private var currentNav: CategoryPanel.Nav = CategoryPanel.Nav.Cat(Category.entries.first())
-    private var currentSearch: String = ""
     val activeKeybindSettings = mutableListOf<KeybindSetting>()
 
+    private var currentSearch = ""
+
+    private var builtSize = emptyList<Float>()
+    private lateinit var scrim: UIComponent
+    private lateinit var frame: UIContainer
     private lateinit var headerPanel: HeaderPanel
     private lateinit var categoryPanel: CategoryPanel
     private lateinit var modulePanel: ModulePanel
-    private lateinit var settingsPanel: SettingsPanel
 
     init {
         setupUI()
-        Tooltip.attach(window)
+        if (GuiPrefs.animations) playOpenAnimation()
 
         window.onKeyType { _, keyCode ->
             if (activeKeybindSettings.any { it.listening }) return@onKeyType
@@ -51,90 +53,99 @@ class ClickGui : WindowScreen(ElementaVersion.V10) {
     }
 
     private fun setupUI() {
-        val scaleFactor = GuiPrefs.sizeMultiplier()
-        val guiWidth = (86f * scaleFactor).coerceIn(50f, 97f)
-        val guiHeight = (86f * scaleFactor).coerceIn(50f, 95f)
-
-        val scrim = UIBlock(Theme.overlayScrim()).constrain {
+        useClickGuiScale()
+        builtSize = currentSize()
+        scrim = UIBlock(Theme.overlayScrim()).constrain {
             width = 100.percent()
             height = 100.percent()
         } childOf window
 
-        UIRoundedRectangle(7f).constrain {
+        frame = UIContainer().constrain {
             x = CenterConstraint()
             y = CenterConstraint()
-            width = guiWidth.percent() + 2.gpx()
-            height = guiHeight.percent() + 2.gpx()
-        }.setColor(Theme.glow(150)) childOf window
-
-        UIRoundedRectangle(6f).constrain {
-            x = CenterConstraint()
-            y = CenterConstraint()
-            width = guiWidth.percent()
-            height = guiHeight.percent()
-        }.setColor(Theme.panelDark()) childOf window
-
-        val mainContainer = UIContainer().constrain {
-            x = CenterConstraint()
-            y = CenterConstraint()
-            width = guiWidth.percent()
-            height = guiHeight.percent()
+            width = clickGuiWidth.pixels()
+            height = clickGuiHeight.pixels()
         } childOf window
-        mainContainer.onMouseClick { releaseWindowFocus() }
+        frame.onMouseClick { releaseWindowFocus() }
 
-        headerPanel = HeaderPanel(
-            onSearchUpdate = { onSearchTextChanged(it) },
-            onOpenSettings = { openGuiSettings() }
-        ).also { it childOf mainContainer }
+        addWindowBackground(frame)
+        val layout = UIContainer().constrain {
+            width = 100.percent()
+            height = 100.percent()
+        } childOf frame
 
-        val contentContainer = UIContainer().constrain {
+        headerPanel = HeaderPanel(::onSearchTextChanged, ::openGuiSettings).also { it childOf layout }
+
+        val content = UIContainer().constrain {
             y = SiblingConstraint()
             width = 100.percent()
             height = FillConstraint()
-        } childOf mainContainer
+        } childOf layout
 
-        categoryPanel = CategoryPanel { nav -> onNavSelected(nav) }.also { it childOf contentContainer }
+        categoryPanel = CategoryPanel(::onNavSelected).also { it childOf content }
+        modulePanel = ModulePanel(activeKeybindSettings).also { it childOf content }
 
-        modulePanel = ModulePanel(
-            onModuleSettings = { settingsPanel.showModuleSettings(it, activeKeybindSettings) }
-        ).also { it childOf contentContainer }
-
-        settingsPanel = SettingsPanel().also { it childOf contentContainer }
-
-        onNavSelected(currentNav)
-
-        if (GuiPrefs.animations) {
-            scrim.setColor(Theme.overlayScrim().let { java.awt.Color(it.red, it.green, it.blue, 0) })
-            scrim.colorTo(Theme.overlayScrim(), 0.25f)
-            mainContainer.setWidth((guiWidth * 0.95f).percent())
-            mainContainer.setHeight((guiHeight * 0.95f).percent())
-            mainContainer.widthTo(guiWidth.percent(), 0.22f)
-            mainContainer.heightTo(guiHeight.percent(), 0.22f)
-        }
+        showCurrentModules()
+        Tooltip.attach(window)
     }
 
-    private fun onNavSelected(nav: CategoryPanel.Nav) {
-        currentNav = nav
+    private fun playOpenAnimation() {
+        scrim.setColor(Theme.overlayScrim().withAlpha(0))
+        scrim.colorTo(Theme.overlayScrim(), 0.25f)
+        frame.setY(CenterConstraint() + 10.gpx())
+        frame.yTo(CenterConstraint(), 0.25f)
+    }
+
+    override fun initScreen(width: Int, height: Int) {
+        super.initScreen(width, height)
+        useClickGuiScale()
+        if (currentSize() != builtSize) rebuildForNewWindowSize()
+    }
+
+    private fun currentSize() = listOf(clickGuiWidth, clickGuiHeight, guiScale)
+
+    private fun rebuildForNewWindowSize() {
+        val openModule = modulePanel.openModule
+        window.clearChildren()
+        setupUI()
+        modulePanel.reopenAfterNextDisplay(openModule)
+        if (currentSearch.isNotEmpty()) headerPanel.restoreSearch(currentSearch)
+    }
+
+    private fun addWindowBackground(frame: UIContainer) {
+        addBackgroundLayer(frame, 1f, Theme.windowBorder())
+        addBackgroundLayer(frame, 0f, Theme.window())
+    }
+
+    private fun addBackgroundLayer(frame: UIContainer, spread: Float, color: java.awt.Color) {
+        UIRoundedRectangle(WINDOW_RADIUS + spread).constrain {
+            x = (-spread).pixels()
+            y = (-spread).pixels()
+            width = 100.percent() + (2 * spread).pixels()
+            height = 100.percent() + (2 * spread).pixels()
+        }.setColor(color) childOf frame
+    }
+
+    private fun onNavSelected(nav: Nav) {
+        lastNav = nav
         currentSearch = ""
-        categoryPanel.select(nav)
-        showNavModules()
-        settingsPanel.showSettingsHint()
+        headerPanel.clearSearch()
+        showCurrentModules()
     }
 
-    private fun showNavModules() {
-        when (val nav = currentNav) {
-            is CategoryPanel.Nav.Cat -> modulePanel.showCategoryModules(nav.category, currentSearch)
-            CategoryPanel.Nav.Favorites -> modulePanel.showFavorites()
-            CategoryPanel.Nav.Active -> modulePanel.showActiveModules()
-        }
+    private fun onSearchTextChanged(text: String) {
+        if (text == currentSearch) return
+        currentSearch = text
+        showCurrentModules()
     }
 
-    private fun onSearchTextChanged(searchText: String) {
-        currentSearch = searchText
-        if (searchText.isEmpty()) {
-            showNavModules()
+    private fun showCurrentModules() {
+        if (currentSearch.isEmpty()) {
+            categoryPanel.select(lastNav)
+            modulePanel.showNav(lastNav)
         } else {
-            modulePanel.searchAllModules(searchText)
+            categoryPanel.select(null)
+            modulePanel.search(currentSearch)
         }
     }
 
@@ -151,5 +162,10 @@ class ClickGui : WindowScreen(ElementaVersion.V10) {
     override fun onScreenClose() {
         Tooltip.detach()
         ConfigManager.save()
+    }
+
+    private companion object {
+        const val WINDOW_RADIUS = 6f
+        var lastNav: Nav = Nav.Cat(Category.entries.first())
     }
 }

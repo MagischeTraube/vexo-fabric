@@ -84,6 +84,14 @@ abstract class Setting<T>(
         return this
     }
 
+    var category: SettingCategory? = null
+        private set
+
+    fun category(category: SettingCategory): Setting<T> {
+        this.category = category
+        return this
+    }
+
     /**
      * Checks if the setting should be shown based on its dependency condition.
      *

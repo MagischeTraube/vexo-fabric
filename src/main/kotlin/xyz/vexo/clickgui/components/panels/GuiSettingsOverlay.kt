@@ -5,18 +5,22 @@ import gg.essential.elementa.components.*
 import gg.essential.elementa.components.UIRoundedRectangle
 import gg.essential.elementa.constraints.*
 import gg.essential.elementa.dsl.*
-import gg.essential.elementa.effects.OutlineEffect
+import xyz.vexo.clickgui.components.GuiText
+import xyz.vexo.clickgui.theme.GuiFont
 import xyz.vexo.clickgui.GuiPrefs
-import xyz.vexo.clickgui.components.AlphaBar
+import xyz.vexo.clickgui.components.BorderedPanel
 import xyz.vexo.clickgui.components.HueBar
+import xyz.vexo.clickgui.components.PillButton
 import xyz.vexo.clickgui.components.SvBox
+import xyz.vexo.clickgui.components.ToggleSwitch
 import xyz.vexo.clickgui.gpx
+import xyz.vexo.clickgui.textScale
 import xyz.vexo.clickgui.gsib
 import xyz.vexo.clickgui.theme.Theme
+import xyz.vexo.clickgui.theme.Theme.withAlpha
 import xyz.vexo.clickgui.theme.colorTo
-import xyz.vexo.clickgui.theme.xTo
 import java.awt.Color
-import kotlin.math.roundToInt
+import kotlin.reflect.KMutableProperty0
 
 class GuiSettingsOverlay(
     private val onApply: () -> Unit
@@ -34,67 +38,52 @@ class GuiSettingsOverlay(
         } childOf this
         scrim.onMouseClick { dismiss() }
 
-        val card = UIRoundedRectangle(12f).constrain {
+        val card = BorderedPanel(6f, Theme.window().withAlpha(255)).constrain {
             x = CenterConstraint()
             y = CenterConstraint()
-            width = 340.gpx()
-            height = 420.gpx()
-        }.setColor(Theme.panelDark()) childOf this
-        card.enableEffect(OutlineEffect(Theme.glow(140), 1f))
+            width = 300.gpx()
+            height = 335.gpx()
+        } childOf this
         card.onMouseClick { it.stopPropagation() }
 
-        UIText("GUI Settings").constrain {
-            x = 18.gpx()
+        GuiText("GUI Settings", GuiFont.bold).constrain {
+            x = 16.gpx()
             y = 16.gpx()
-            textScale = 1.6.gpx()
-        }.setColor(Theme.accent()) childOf card
+            textScale = 1.textScale()
+        }.setColor(Theme.textPrimary()) childOf card
 
-        UIText("Tune the look & feel").constrain {
-            x = 18.gpx()
-            y = 38.gpx()
-            textScale = 0.9.gpx()
+        GuiText("Tune the look & feel").constrain {
+            x = 16.gpx()
+            y = 31.gpx()
+            textScale = 1.textScale()
         }.setColor(Theme.textMuted()) childOf card
 
         val content = UIContainer().constrain {
             x = 14.gpx()
-            y = 58.gpx()
+            y = 50.gpx()
             width = 100.percent() - 28.gpx()
-            height = 100.percent() - 104.gpx()
+            height = 100.percent() - 90.gpx()
         } childOf card
 
         var first = true
-        fun nextY() = if (first) 0.pixels().also { first = false } else gsib(6f)
+        fun nextY() = if (first) 0.pixels().also { first = false } else gsib(2f)
 
         toggleRow("Animations", GuiPrefs.animations) { GuiPrefs.animations = it }
             .constrain { y = nextY() } childOf content
         toggleRow("Glass / Transparency", GuiPrefs.blurGlass) { GuiPrefs.blurGlass = it }
             .constrain { y = nextY() } childOf content
-        toggleRow("Shadows", GuiPrefs.shadows) { GuiPrefs.shadows = it }
-            .constrain { y = nextY() } childOf content
         toggleRow("Glow", GuiPrefs.glow) { GuiPrefs.glow = it }
             .constrain { y = nextY() } childOf content
         toggleRow("Tooltips", GuiPrefs.tooltips) { GuiPrefs.tooltips = it }
             .constrain { y = nextY() } childOf content
-        scaleRow().constrain { y = nextY() } childOf content
+        sizeRow("GUI Size", GuiPrefs::scale).constrain { y = nextY() } childOf content
+        sizeRow("Feature Size", GuiPrefs::featureScale).constrain { y = nextY() } childOf content
         accentRow().constrain { y = nextY() } childOf content
 
-        val done = UIRoundedRectangle(8f).constrain {
+        PillButton("Done", ::dismiss).constrain {
             x = CenterConstraint()
-            y = 14.gpx(true)
-            width = 120.gpx()
-            height = 26.gpx()
-        }.setColor(Theme.accent()) childOf card
-        UIText("Done").constrain {
-            x = CenterConstraint()
-            y = CenterConstraint()
-            textScale = 1.gpx()
-        }.setColor(Theme.textOnAccent()) childOf done
-        done.onMouseEnter { done.colorTo(Theme.accentHover()) }
-        done.onMouseLeave { done.colorTo(Theme.accent()) }
-        done.onMouseClick {
-            it.stopPropagation()
-            dismiss()
-        }
+            y = 12.gpx(true)
+        } childOf card
     }
 
     private fun dismiss() {
@@ -106,52 +95,37 @@ class GuiSettingsOverlay(
     private fun toggleRow(label: String, initial: Boolean, onSet: (Boolean) -> Unit): UIComponent {
         return UIContainer().constrain {
             width = 100.percent()
-            height = 24.gpx()
+            height = 21.gpx()
         }.apply {
-            UIText(label).constrain {
+            GuiText(label).constrain {
                 x = 2.gpx()
                 y = CenterConstraint()
-                textScale = 1.gpx()
+                textScale = 1.textScale()
             }.setColor(Theme.textPrimary()) childOf this
 
             var value = initial
-            val toggle = UIContainer().constrain {
+            val toggle = ToggleSwitch(value).constrain {
                 x = 0.pixels(true)
                 y = CenterConstraint()
-                width = 38.gpx()
-                height = 18.gpx()
             } childOf this
-
-            val bg = UIRoundedRectangle(9f).constrain {
-                width = 100.percent()
-                height = 100.percent()
-            }.setColor(if (value) Theme.accent() else Theme.toggleOff()) childOf toggle
-
-            val knob = UIRoundedRectangle(7f).constrain {
-                x = if (value) 21.gpx() else 2.gpx()
-                y = 2.gpx()
-                width = 14.gpx()
-                height = 14.gpx()
-            }.setColor(Theme.handle()) childOf toggle
 
             toggle.onMouseClick {
                 value = !value
                 onSet(value)
-                bg.colorTo(if (value) Theme.accent() else Theme.toggleOff())
-                knob.xTo(if (value) 21.gpx() else 2.gpx())
+                toggle.show(value)
             }
         }
     }
 
-    private fun scaleRow(): UIComponent {
+    private fun sizeRow(label: String, level: KMutableProperty0<Int>): UIComponent {
         return UIContainer().constrain {
             width = 100.percent()
-            height = 24.gpx()
+            height = 21.gpx()
         }.apply {
-            UIText("Scale").constrain {
+            GuiText(label).constrain {
                 x = 2.gpx()
                 y = CenterConstraint()
-                textScale = 1.gpx()
+                textScale = 1.textScale()
             }.setColor(Theme.textPrimary()) childOf this
 
             val row = UIContainer().constrain {
@@ -161,10 +135,10 @@ class GuiSettingsOverlay(
                 height = 18.gpx()
             } childOf this
 
-            val valueText = UIText(GuiPrefs.scale.toString()).constrain {
+            val valueText = GuiText(level.get().toString()).constrain {
                 x = CenterConstraint()
                 y = CenterConstraint()
-                textScale = 1.gpx()
+                textScale = 1.textScale()
             }.apply { setColor(Theme.accent()) } childOf row
 
             fun stepBtn(symbol: String, xRight: Boolean, delta: Int) {
@@ -173,19 +147,19 @@ class GuiSettingsOverlay(
                     y = CenterConstraint()
                     width = 18.gpx()
                     height = 18.gpx()
-                }.setColor(Theme.card()) childOf row
+                }.setColor(Theme.control()) childOf row
 
-                UIText(symbol).constrain {
+                GuiText(symbol).constrain {
                     x = CenterConstraint()
                     y = CenterConstraint()
-                    textScale = 1.gpx()
+                    textScale = 1.textScale()
                 }.setColor(Theme.textPrimary()) childOf b
 
                 b.onMouseEnter { b.colorTo(Theme.accent()) }
-                b.onMouseLeave { b.colorTo(Theme.card()) }
+                b.onMouseLeave { b.colorTo(Theme.control()) }
                 b.onMouseClick {
-                    GuiPrefs.scale += delta
-                    valueText.setText(GuiPrefs.scale.toString())
+                    level.set(level.get() + delta)
+                    valueText.setText(level.get().toString())
                 }
             }
 
@@ -197,17 +171,17 @@ class GuiSettingsOverlay(
     private fun accentRow(): UIComponent {
         return UIContainer().constrain {
             width = 100.percent()
-            height = 120.gpx()
+            height = (22f + HueBar.HEIGHT + 4f + ACCENT_BOX_HEIGHT).gpx()
         }.apply {
-            UIText("Accent color").constrain {
+            GuiText("Accent color").constrain {
                 x = 2.gpx()
-                y = 0.pixels()
-                textScale = 1.gpx()
+                y = 6.gpx()
+                textScale = 1.textScale()
             }.setColor(Theme.textPrimary()) childOf this
 
             val preview = UIRoundedRectangle(4f).constrain {
                 x = 0.pixels(true)
-                y = 0.pixels()
+                y = 3.gpx()
                 width = 22.gpx()
                 height = 14.gpx()
             }.setColor(GuiPrefs.accentColor) childOf this
@@ -235,7 +209,7 @@ class GuiSettingsOverlay(
                 applyAccent()
             }.constrain {
                 x = 0.gpx()
-                y = 18.gpx()
+                y = 22.gpx()
                 width = 100.percent()
                 height = HueBar.HEIGHT.gpx()
             } childOf this
@@ -244,12 +218,16 @@ class GuiSettingsOverlay(
                 saturation = s
                 brightness = b
                 applyAccent()
-            }).constrain {
+            }, initHeight = ACCENT_BOX_HEIGHT).constrain {
                 x = 0.gpx()
-                y = (18f + HueBar.HEIGHT + 4).gpx()
+                y = (22f + HueBar.HEIGHT + 4f).gpx()
                 width = 100.percent()
-                height = SvBox.HEIGHT.gpx()
+                height = ACCENT_BOX_HEIGHT.gpx()
             } childOf this
         }
+    }
+
+    private companion object {
+        const val ACCENT_BOX_HEIGHT = 60f
     }
 }

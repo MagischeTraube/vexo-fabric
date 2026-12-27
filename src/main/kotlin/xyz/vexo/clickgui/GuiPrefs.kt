@@ -13,7 +13,6 @@ object GuiPrefs: Loadable {
     // Effect toggles
     var animations: Boolean = true
     var blurGlass: Boolean = true
-    var shadows: Boolean = true
     var glow: Boolean = true
     var tooltips: Boolean = true
 
@@ -24,10 +23,15 @@ object GuiPrefs: Loadable {
     var accentColor: Color = Color(99, 102, 241)
 
     /**
-     * GUI scale level 1..5 (3 = default).
-     * Maps to a width/height multiplier in ClickGui.
+     * Window size level 1..5 (3 = default).
      */
     var scale: Int = 3
+        set(value) {
+            field = value.coerceIn(1, 5)
+        }
+
+    /** Size level 1..5 (3 = default) of the text and controls inside the ClickGui window. */
+    var featureScale: Int = 3
         set(value) {
             field = value.coerceIn(1, 5)
         }
@@ -55,14 +59,26 @@ object GuiPrefs: Loadable {
         save()
     }
 
-    /**
-     * Returns the size multiplier applied to the base GUI dimensions, derived from [scale]
-     *
-     * @return The scale factor (0.75f to 1.2f)
-     */
     fun sizeMultiplier(): Float = when (scale) {
-        1 -> 0.75f
-        2 -> 0.88f
+        1 -> 0.9f
+        2 -> 1.05f
+        3 -> 1.2f
+        4 -> 1.4f
+        else -> 1.65f
+    }
+
+    /** Largest share of the game window the GUI may cover, so [scale] also matters in small windows. */
+    fun maxWindowShare(): Float = when (scale) {
+        1 -> 0.7f
+        2 -> 0.77f
+        3 -> 0.84f
+        4 -> 0.9f
+        else -> 0.96f
+    }
+
+    fun featureSizeMultiplier(): Float = when (featureScale) {
+        1 -> 0.8f
+        2 -> 0.9f
         3 -> 1.0f
         4 -> 1.1f
         else -> 1.2f
@@ -78,10 +94,10 @@ object GuiPrefs: Loadable {
             val root = Vexo.gson.fromJson(file.readText(), JsonObject::class.java) ?: return
             root.get("animations")?.let { animations = it.asBoolean }
             root.get("blurGlass")?.let { blurGlass = it.asBoolean }
-            root.get("shadows")?.let { shadows = it.asBoolean }
             root.get("glow")?.let { glow = it.asBoolean }
             root.get("tooltips")?.let { tooltips = it.asBoolean }
             root.get("scale")?.let { scale = it.asInt }
+            root.get("featureScale")?.let { featureScale = it.asInt }
             root.getAsJsonObject("accent")?.let { c ->
                 accentColor = Color(
                     c.get("r")?.asInt ?: 99,
@@ -103,10 +119,10 @@ object GuiPrefs: Loadable {
             val root = JsonObject()
             root.addProperty("animations", animations)
             root.addProperty("blurGlass", blurGlass)
-            root.addProperty("shadows", shadows)
             root.addProperty("glow", glow)
             root.addProperty("tooltips", tooltips)
             root.addProperty("scale", scale)
+            root.addProperty("featureScale", featureScale)
             JsonObject().apply {
                 addProperty("r", accentColor.red)
                 addProperty("g", accentColor.green)

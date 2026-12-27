@@ -2,6 +2,7 @@ package xyz.vexo.features.impl.mining
 
 import java.util.Locale
 import xyz.vexo.Vexo.mc
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.PriceSettings
@@ -104,6 +105,19 @@ object MineshaftGuide : Module(
         "Mithril-Infused" to 0.02, "Titanium-Infused" to 0.04, "Gemstone" to 0.06, "Perfectly-Cut" to 0.10
     )
 
+    private val displayCategory = SettingCategory("Display")
+    private val decisionCategory = SettingCategory("Decision", parent = displayCategory)
+    private val fossilCategory = SettingCategory("Fossil", parent = displayCategory)
+    private val shaftCategory = SettingCategory("Shaft Contents", parent = displayCategory)
+    private val progressCategory = SettingCategory("Progress", parent = shaftCategory)
+    private val calculationCategory = SettingCategory("Calculation")
+    private val efficiencyCategory = SettingCategory("Efficiency", parent = calculationCategory)
+    private val priceCategory = SettingCategory("Prices", parent = calculationCategory)
+    private val fiestaCategory = SettingCategory("Mayor & Fiesta")
+    private val carnivalCategory = SettingCategory("Carnival Shop", parent = fiestaCategory)
+    private val coldCategory = SettingCategory("Cold Resistance")
+    private val coldBonusCategory = SettingCategory("Bonuses", parent = coldCategory)
+
     private val hud by HudSetting(
         name = "Move HUD",
         description = "Position of the Mineshaft Guide",
@@ -111,49 +125,53 @@ object MineshaftGuide : Module(
     )
 
     private val showDecision by BooleanSetting("Mine or Leave", "Whether mining this shaft is worth it", true)
+        .category(decisionCategory)
 
     private val showLoopRate by BooleanSetting(
         "Loop Profit per Hour",
         "Next to the verdict: what the loop earns per hour in theory (spawning shafts, skipping and mining every one " +
             "worth it, as the model assumes it)",
         true
-    ).apply { dependsOn { showDecision } }
+    ).apply { dependsOn { showDecision } }.category(decisionCategory)
 
     private val showKeyCorpses by BooleanSetting(
         "Key Corpses",
         "Below Mine or Leave: how much opening each Umber / Tungsten corpse would add to your profit (not part of " +
             "the decision).",
         true
-    ).apply { dependsOn { showDecision } }
-    private val showFossil by BooleanSetting("Fossil Left", "Fossil blocks left", true)
+    ).apply { dependsOn { showDecision } }.category(decisionCategory)
+    private val showFossil by BooleanSetting("Fossil Left", "Fossil blocks left", true).category(fossilCategory)
     private val showFossilProfit by BooleanSetting("Fossil Profit", "What the whole fossil's Fossil Essence (4-8 per block) sells for", true)
-        .apply { dependsOn { showFossil } }
+        .apply { dependsOn { showFossil } }.category(fossilCategory)
     private val showCorpses by BooleanSetting("Corpses", "Every corpse of the shaft with LOOTED / NOT LOOTED", true)
+        .category(shaftCategory)
     private val showScrap by BooleanSetting("Scrap", "Suspicious Scrap found and the chance for the next one", true)
+        .category(shaftCategory)
     private val showKills by BooleanSetting("Mob Kills", "Shaft mobs killed of the 10 needed", true)
-    private val showLantern by BooleanSetting("Lantern", "Time left of the lantern", true)
+        .category(progressCategory)
+    private val showLantern by BooleanSetting("Lantern", "Time left of the lantern", true).category(progressCategory)
 
     private val spawnGem by SelectorSetting(
         "Spawn Gem",
         "The gem you mine in the tunnels. Your last block decides the shaft, so this gem's shaft is much more likely",
         TunnelGem.ONYX
-    )
+    ).category(calculationCategory)
     private val shaftEfficiency by SliderSetting(
         "Mineshaft Efficiency",
         "Share of the pure block break rate you reach inside an average shaft (walking, aiming). Every layout adjusts it a bit for its route.",
         0.75, 0.1, 1.0, 0.01
-    )
+    ).category(efficiencyCategory)
 
     private val spawnEfficiency by SliderSetting(
         "Spawning Efficiency",
         "Share of the pure block break rate you reach in the tunnels while spawning.",
         0.8, 0.1, 1.0, 0.01
-    )
+    ).category(efficiencyCategory)
 
     private val priceSettings = PriceSettings(
         npcOnlyOption = true,
         npcOnlyDescription = "Sell everything to NPCs. Otherwise the NPC is still used where it pays more than the Bazaar"
-    )
+    ).category(priceCategory)
     private val pricing: PriceOptions get() = priceSettings.options
 
     private val mayorChoice by SelectorSetting(
@@ -161,23 +179,23 @@ object MineshaftGuide : Module(
         "Auto Detect: use the mayor in office (it cannot detect Jerry with Cole as minister, " +
             "choose Jerry + Cole for that).",
         MayorChoice.AUTO
-    )
+    ).category(fiestaCategory)
     private val useFlask by SelectorSetting(
         "Fiesta Flask",
         "Fiesta Flask: another +25% Mining Fortune and 2x Glossy / Refined Mineral chance, only during the Fiesta.",
         FlaskChoice.AUTO
-    )
+    ).category(fiestaCategory)
 
     private val refinedMind by SliderSetting(
         "Refined Mind",
         "Carnival shop level: +2% Glossy and Refined Mineral chance per level during the Fiesta",
         0.0, 0.0, 5.0, 1.0
-    )
+    ).category(carnivalCategory)
     private val fortunateFestivity by SliderSetting(
         "Fortunate Festivity",
         "Carnival shop level: +5 Mining Fortune per level during the Fiesta",
         0.0, 0.0, 5.0, 1.0
-    )
+    ).category(carnivalCategory)
 
     /** Fortunate Festivity level set in the settings. */
     val fortunateFestivityLevel: Int get() = fortunateFestivity.toInt()
@@ -211,19 +229,19 @@ object MineshaftGuide : Module(
         "Lantern",
         "Lantern you usually place",
         PlacedLantern.WILL_O_WISP
-    )
+    ).category(coldCategory)
 
     private val cutLoose by SliderSetting(
         "Cut Loose",
         "Fossil Essence Shop: Level of the Cut Loose perk",
         0.0, 0.0, 5.0, 1.0
-    )
+    ).category(coldBonusCategory)
 
     private val coldPotion by BooleanSetting(
         "Cold Resistance 4 Potion",
         "You can use a Cold Resistance 4 Potion in Mineshafts (+10 Cold Resistance)",
         false
-    )
+    ).category(coldBonusCategory)
 
     private var lines: List<String> = emptyList()
     private var model: ShaftModel? = null

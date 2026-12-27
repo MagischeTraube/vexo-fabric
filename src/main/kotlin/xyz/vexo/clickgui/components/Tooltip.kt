@@ -2,42 +2,40 @@ package xyz.vexo.clickgui.components
 
 import gg.essential.elementa.UIComponent
 import gg.essential.elementa.components.UIContainer
-import gg.essential.elementa.components.UIRoundedRectangle
-import gg.essential.elementa.components.UIText
+import gg.essential.elementa.components.UIWrappedText
 import gg.essential.elementa.components.Window
-import gg.essential.elementa.constraints.CenterConstraint
 import gg.essential.elementa.dsl.*
-import gg.essential.elementa.effects.OutlineEffect
+import xyz.vexo.clickgui.theme.GuiFont
 import xyz.vexo.clickgui.GuiPrefs
 import xyz.vexo.clickgui.gpx
+import xyz.vexo.clickgui.textScale
 import xyz.vexo.clickgui.guiScale
 import xyz.vexo.clickgui.theme.Theme
-import xyz.vexo.clickgui.theme.Theme.withAlpha
 
 object Tooltip {
-    private const val TEXT_SCALE = 1.15f
+    private const val MAX_TEXT_WIDTH = 240f
+    private const val PADDING = 7f
     private var holder: UIContainer? = null
     private var background: UIComponent? = null
-    private var label: UIText? = null
+    private var label: UIWrappedText? = null
 
     fun attach(window: Window) {
         detach()
-        val h = UIContainer().constrain {
+        val h = ClickThroughContainer().constrain {
             width = 20.gpx()
             height = 24.gpx()
         } childOf window
 
-        val bg = UIRoundedRectangle(6f).constrain {
+        val bg = BorderedPanel(4f, Theme.control()).constrain {
             width = 100.percent()
             height = 100.percent()
-        }.setColor(Theme.panelDark().withAlpha(255)) childOf h
+        } childOf h
 
-        bg.enableEffect(OutlineEffect(Theme.glow(120), 1f))
-
-        val text = UIText("").constrain {
-            x = 9.gpx()
-            y = CenterConstraint()
-            textScale = TEXT_SCALE.gpx()
+        val text = guiWrappedText("").constrain {
+            x = PADDING.gpx()
+            y = PADDING.gpx()
+            width = MAX_TEXT_WIDTH.gpx()
+            textScale = 1.textScale()
         }.apply {
             setColor(Theme.textPrimary())
         } childOf h
@@ -61,8 +59,10 @@ object Tooltip {
 
         val win = Window.of(h)
 
-        val width = (text.width(TEXT_SCALE) + 18f) * guiScale
-        val height = 26f * guiScale
+        val textWidth = (text.width(fontProvider = GuiFont.regular) + 1f).coerceAtMost(MAX_TEXT_WIDTH)
+        label?.setWidth(textWidth.gpx())
+        val width = (textWidth + 2 * PADDING) * guiScale
+        val height = (label?.getHeight() ?: 0f) + 2 * PADDING * guiScale
 
         h.setWidth(width.pixels())
         h.setHeight(height.pixels())
@@ -111,4 +111,8 @@ object Tooltip {
         background = null
         label = null
     }
+}
+
+private class ClickThroughContainer : UIContainer() {
+    override fun isPointInside(x: Float, y: Float) = false
 }

@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.world.item.ItemStack
 import xyz.vexo.clickgui.components.UIItem
 import xyz.vexo.clickgui.components.UIItemRenderer
+import xyz.vexo.clickgui.fitGuiScaleTo
 import xyz.vexo.clickgui.gpx
 import xyz.vexo.clickgui.gsib
 import xyz.vexo.clickgui.theme.Theme
@@ -167,6 +168,7 @@ class RecipeGui(
     }
 
     private fun setupUI() {
+        fitGuiScaleTo(360f, 430f)
         val w = 360.gpx()
         val h = 430.gpx()
 

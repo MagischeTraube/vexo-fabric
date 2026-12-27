@@ -4,10 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants
 import org.lwjgl.sdl.SDLKeyboard
 import gg.essential.elementa.components.UIContainer
 import gg.essential.elementa.components.UIRoundedRectangle
-import gg.essential.elementa.components.UIText
 import gg.essential.elementa.constraints.CenterConstraint
 import gg.essential.elementa.dsl.*
+import xyz.vexo.clickgui.components.GuiText
 import xyz.vexo.clickgui.gpx
+import xyz.vexo.clickgui.textScale
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.colorTo
 import xyz.vexo.config.impl.KeybindSetting
@@ -26,37 +27,37 @@ class KeybindSettingComponent(
 
         constrain {
             width = 100.percent()
-            height = 40.gpx()
+            height = 30.gpx()
         }
 
-        UIText(setting.name).constrain {
-            x = 14.gpx()
+        GuiText(setting.name).constrain {
+            x = 12.gpx()
             y = CenterConstraint()
-            textScale = 1.gpx()
+            textScale = 1.textScale()
         }.setColor(Theme.textPrimary()) childOf this
 
         val keybindButton = UIContainer().constrain {
-            x = 14.gpx(true)
+            x = 12.gpx(true)
             y = CenterConstraint()
-            width = 80.gpx()
-            height = 25.gpx()
+            width = 92.gpx()
+            height = 20.gpx()
         } childOf this
 
-        val keybindBackground = UIRoundedRectangle(6f).constrain {
+        val keybindBackground = UIRoundedRectangle(4f).constrain {
             width = 100.percent()
             height = 100.percent()
-        }.setColor(Theme.card()) childOf keybindButton
+        }.setColor(Theme.control()) childOf keybindButton
 
-        val keybindText = UIText(getKeyName(setting.getCurrentValue())).constrain {
+        val keybindText = GuiText(getKeyName(setting.getCurrentValue())).constrain {
             x = CenterConstraint()
             y = CenterConstraint()
-            textScale = 1.gpx()
+            textScale = 1.textScale()
         }.apply { setColor(Theme.textPrimary()) } childOf keybindButton
 
         fun stopListening() {
             setting.listening = false
             keybindText.setText(getKeyName(setting.getCurrentValue()))
-            keybindBackground.colorTo(Theme.card())
+            keybindBackground.colorTo(Theme.control())
         }
 
         keybindButton.onMouseClick { event ->
@@ -84,11 +85,11 @@ class KeybindSettingComponent(
         keybindButton.onFocusLost { stopListening() }
 
         keybindButton.onMouseEnter {
-            if (!setting.listening) keybindBackground.colorTo(Theme.cardHover())
+            if (!setting.listening) keybindBackground.colorTo(Theme.toggleOff())
         }
 
         keybindButton.onMouseLeave {
-            if (!setting.listening) keybindBackground.colorTo(Theme.card())
+            if (!setting.listening) keybindBackground.colorTo(Theme.control())
         }
     }
 

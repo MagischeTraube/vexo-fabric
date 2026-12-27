@@ -5,12 +5,12 @@ import java.awt.Color
 object ClickGuiColor {
     // Backgrounds
     val DARK_BACKGROUND_COLOR               = Color(12, 12, 18)
-    val HEADER_COLOR                        = Color(10, 10, 16)
     val BACKGROUND_COLOR                    = Color(18, 18, 26)
     val CARD_BG                             = Color(24, 24, 34)
     val CARD_BG_ACTIVE                      = Color(28, 32, 60)
     val CARD_HOVER                          = Color(32, 32, 46)
     val GRAY_TEXT_INPUT_BACKGROUND_COLOR    = Color(22, 22, 34)
+    val CONTROL_COLOR                       = Color(40, 40, 56)
     val LIGHT_GRAY_BACKGROUND               = Color(50, 50, 65)
 
     // Accent & interactive
