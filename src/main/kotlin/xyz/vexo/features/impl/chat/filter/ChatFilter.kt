@@ -49,6 +49,7 @@ object ChatFilter : Module(
 
     private val randomSpam by hideable("Random Spam", HideMode.HIDE)
     private val dungeonSpam by hideable("Dungeon Spam", HideMode.HIDE)
+    private val sackSpam by hideable("Sack Spam", HideMode.HIDE)
     private val rareDrops by SelectorSetting("Rare Drop Messages", default = RareDropMode.HIDE_IN_DUNGEONS)
     private val shardDrops by hideable("Shard Drop Messages", HideMode.HIDE)
     private val ringOfLove by hideable("Ring of Love Messages", HideMode.HIDE)
@@ -122,6 +123,7 @@ object ChatFilter : Module(
         listOf(
             randomSpam to Patterns.randomSpam,
             dungeonSpam to Patterns.dungeonSpam,
+            sackSpam to Patterns.sacks,
             shardDrops to Patterns.shardDrops,
             ringOfLove to Patterns.ringOfLove,
             tedKernel to Patterns.tedKernel,

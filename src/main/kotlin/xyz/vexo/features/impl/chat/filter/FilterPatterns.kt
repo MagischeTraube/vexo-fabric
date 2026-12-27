@@ -99,7 +99,6 @@ object FilterPatterns {
         Regex("""\[BOMB] Creeper:.+"""),
         Regex("""\[BOSS].+"""),
         Regex("""\[CROWD] .+"""),
-        Regex("""\[Sacks] .+ item.+"""),
         Regex("""The .+ Trap hit you for .+ damage!"""),
         Regex("""(Healer|Archer|Mage|Tank|Berserk) Milestone.+"""),
         Regex("""Your .+ stats are doubled because you are the only player using this class!"""),
@@ -124,6 +123,10 @@ object FilterPatterns {
 
     val rareDrops = listOf(
         Regex("""^RARE DROP!(?!.*Ice Spray).+""")
+    )
+
+    val sacks = listOf(
+        Regex("""\[Sacks] .+ item.+""")
     )
 
     val shardDrops = listOf(
