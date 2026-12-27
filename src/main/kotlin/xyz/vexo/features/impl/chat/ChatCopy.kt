@@ -17,6 +17,7 @@ import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.features.Module
+import xyz.vexo.features.impl.chat.filter.CustomFilterRules
 import xyz.vexo.mixin.ChatComponentAccessor
 import xyz.vexo.utils.modMessage
 import xyz.vexo.utils.removeFormatting
@@ -31,7 +32,7 @@ import kotlin.math.min
 /** Right-click menu to copy chat messages. */
 object ChatCopy : Module(
     name = "Chat Copy",
-    description = "Right-click a chat message to copy it, with or without time and color codes",
+    description = "Right-click a chat message to copy it or hide similar messages",
     toggled = false
 ) {
     private enum class TimestampFormat(
@@ -68,12 +69,13 @@ object ChatCopy : Module(
     fun timeOf(message: GuiMessage): Long? = timestamps[message]
 
 
-    private class Option(val label: String, val withTime: Boolean, val formatted: Boolean)
+    private class Option(val label: String, val run: (GuiMessage) -> Unit)
 
     private val options = listOf(
-        Option("Copy", withTime = false, formatted = false),
-        Option("Copy (Formatted)", withTime = false, formatted = true),
-        Option("Copy with Time", withTime = true, formatted = false),
+        Option("Copy") { copy(it, withTime = false, formatted = false) },
+        Option("Copy (Formatted)") { copy(it, withTime = false, formatted = true) },
+        Option("Copy with Time") { copy(it, withTime = true, formatted = false) },
+        Option("Hide Similar Messages") { CustomFilterRules.hideSimilar(it.content().string.removeFormatting()) },
     )
 
     private const val ROW_HEIGHT = 14
@@ -94,7 +96,7 @@ object ChatCopy : Module(
 
         val open = target
         if (open != null) {
-            if (button == InputConstants.MOUSE_BUTTON_LEFT) optionAt(mouseX, mouseY)?.let { copy(open, it) }
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) optionAt(mouseX, mouseY)?.run?.invoke(open)
             close()
             if (button != InputConstants.MOUSE_BUTTON_RIGHT) return true
         }
@@ -219,9 +221,9 @@ object ChatCopy : Module(
         graphics.fill(x2 - 1, y1, x2, y2, white)
     }
 
-    private fun copy(message: GuiMessage, option: Option) {
-        val text = if (option.formatted) toLegacy(message.content()) else message.content().string.removeFormatting()
-        val result = if (option.withTime) {
+    private fun copy(message: GuiMessage, withTime: Boolean, formatted: Boolean) {
+        val text = if (formatted) toLegacy(message.content()) else message.content().string.removeFormatting()
+        val result = if (withTime) {
             val time = timeOf(message)
             val stamp = time?.let {
                 runCatching {

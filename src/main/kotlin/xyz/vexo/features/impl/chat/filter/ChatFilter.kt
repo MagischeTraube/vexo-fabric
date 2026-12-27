@@ -74,7 +74,7 @@ object ChatFilter : Module(
     private val captureFormat by format("Capture Format", "&a&lCAP! &7{amount}&9{creature}") { capture }
 
     private val torrhus by compactable("Torrhus Messages", CompactMode.COMPACT, "Compact also hides the honeyhive noise")
-    private val torrhusFormat by format("Torrhus Format", "&e&lHIVE! &7{count1}&a{item1}&7, {count2}&a{item2}") { torrhus }
+    private val torrhusFormat by format("Torrhus Format", "&6&lHIVE! &8{count1}&f{item1}&7, &8{count2}&6{item2}") { torrhus }
 
     private val hoppity by compactable("Hoppity Messages", CompactMode.COMPACT)
     private val hoppityFormat by format("Hoppity Format", "&d&lHOPPITY! &f{rabbit} &7({rarityColor}{rarity}&7)") { hoppity }
