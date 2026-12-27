@@ -2,6 +2,7 @@ package xyz.vexo.features.impl.misc
 
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.core.component.DataComponents
@@ -17,14 +18,25 @@ import xyz.vexo.config.impl.ButtonSetting
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.KeybindSetting
 import xyz.vexo.events.EventHandler
+import xyz.vexo.events.impl.ClientTickEvent
 import xyz.vexo.events.impl.ContainerSlotClickEvent
 import xyz.vexo.events.impl.GuiRenderEvent
 import xyz.vexo.events.impl.KeybindEvent
 import xyz.vexo.events.impl.KeybindReleaseEvent
 import xyz.vexo.features.Module
 import xyz.vexo.features.impl.misc.inventorypresets.InventoryPresetGui
+import xyz.vexo.features.impl.misc.inventorypresets.LOADOUT_SLOT_KEYS
+import xyz.vexo.features.impl.misc.inventorypresets.NEXT_PAGE_KEY
+import xyz.vexo.features.impl.misc.inventorypresets.PREVIOUS_PAGE_KEY
+import xyz.vexo.features.impl.misc.inventorypresets.Preset
+import xyz.vexo.features.impl.misc.inventorypresets.PresetGroup
+import xyz.vexo.features.impl.misc.inventorypresets.adoptLegacySetup
+import xyz.vexo.features.impl.misc.inventorypresets.isLegacyFormat
+import xyz.vexo.features.impl.misc.inventorypresets.readLegacyLoadoutKeys
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
 import xyz.vexo.utils.Loadable
+import xyz.vexo.utils.Location
+import xyz.vexo.utils.LocationUtils
 import xyz.vexo.utils.drawLine2D
 import xyz.vexo.utils.logError
 import xyz.vexo.utils.modMessage
@@ -36,142 +48,68 @@ private const val SLOT_SIZE = 16
 
 object InventoryPresets : Module(
     name = "Inventory Presets",
-    description = "Slot Binding and Loadouts in one module, each with switchable named presets",
+    description = "Slot Binding and Loadout keys as presets that you switch by key or area",
     toggled = false
 ), Loadable {
-    enum class Section { SLOT_BINDING, LOADOUTS }
-
     private val slotBindingEnabled = BooleanSetting("Slot Binding", "Enable the slot-to-hotbar binding sub-feature", true)
     private val loadoutsEnabled = BooleanSetting("Loadouts", "Enable the Loadouts keybind sub-feature", true)
 
-    private val slotPresetsButton = ButtonSetting("Slot Binding Presets", "Save and switch between named binding sets", "Manage") {
-        mc.gui.setScreen(InventoryPresetGui(mc.gui.screen(), Section.SLOT_BINDING))
-    }
-    private val loadoutPresetsButton = ButtonSetting("Loadout Presets", "Save and switch between named Loadout keybind sets", "Manage") {
-        mc.gui.setScreen(InventoryPresetGui(mc.gui.screen(), Section.LOADOUTS))
+    private val presetsButton = ButtonSetting("Presets", "Create presets and change what they bind", "Manage") {
+        mc.gui.setScreen(InventoryPresetGui(mc.gui.screen()))
     }
 
     private val bindKey = KeybindSetting("Bind", "Hold over a slot, release over a hotbar slot to pair them")
     private val alwaysShowLines by BooleanSetting("Always Show Lines", "Show pairing lines even when not hovering or holding shift", false)
     private val lineColor = ColorSetting("Line Color", "Color of the pairing lines", Color(99, 102, 241))
 
-
-    private val lSlot1 = KeybindSetting("Loadout 1")
-    private val lSlot2 = KeybindSetting("Loadout 2")
-    private val lSlot3 = KeybindSetting("Loadout 3")
-    private val lSlot4 = KeybindSetting("Loadout 4")
-    private val lSlot5 = KeybindSetting("Loadout 5")
-    private val lSlot6 = KeybindSetting("Loadout 6")
-    private val lSlot7 = KeybindSetting("Loadout 7")
-    private val lSlot8 = KeybindSetting("Loadout 8")
-    private val lSlot9 = KeybindSetting("Loadout 9")
-    private val lSlot10 = KeybindSetting("Loadout 10")
-    private val lSlot11 = KeybindSetting("Loadout 11")
-    private val lSlot12 = KeybindSetting("Loadout 12")
-    private val lPrevPage = KeybindSetting("Loadout Prev Page")
-    private val lNextPage = KeybindSetting("Loadout Next Page")
-
-    init {
-        listOf(lSlot1, lSlot2, lSlot3, lSlot4, lSlot5, lSlot6, lSlot7, lSlot8, lSlot9, lSlot10, lSlot11, lSlot12, lPrevPage, lNextPage)
-            .forEach { it.dependsOn { loadoutsEnabled.getCurrentValue() } }
-    }
-
     private val configFile = File(Vexo.configDir, "inventorypresets.json")
 
-    private val binds = linkedMapOf<Int, Int>()
-    private val slotPresets = linkedMapOf<String, Map<Int, Int>>()
-    private var slotActive = ""
+    val slotBinding = PresetGroup("slot", String::toIntOrNull, ::save)
+    val loadouts = PresetGroup("key", { it }, ::save)
 
-    private val loadoutPresets = linkedMapOf<String, Map<String, Int>>()
-    private var loadoutActive = ""
+    private val activeBinds: Map<Int, Int> get() = slotBinding.active?.binds.orEmpty()
+    private var lastLocation = Location.Unknown
 
     private var dragSourceSlot: Int? = null
     private var loadoutCooldownMs = 0L
 
     const val HOTBAR_MENU_SLOT_START = 36
 
-    val bindings: Map<Int, Int> get() = binds
-
-    private fun loadoutKeybinds(): Map<String, KeybindSetting> = linkedMapOf(
-        "slot1" to lSlot1, "slot2" to lSlot2, "slot3" to lSlot3, "slot4" to lSlot4, "slot5" to lSlot5,
-        "slot6" to lSlot6, "slot7" to lSlot7, "slot8" to lSlot8, "slot9" to lSlot9,
-        "slot10" to lSlot10, "slot11" to lSlot11, "slot12" to lSlot12,
-        "prevPage" to lPrevPage, "nextPage" to lNextPage
-    )
-
-    fun presetNames(section: Section): List<String> = when (section) {
-        Section.SLOT_BINDING -> slotPresets.keys.toList()
-        Section.LOADOUTS -> loadoutPresets.keys.toList()
-    }
-
-    fun activePreset(section: Section): String = when (section) {
-        Section.SLOT_BINDING -> slotActive
-        Section.LOADOUTS -> loadoutActive
-    }
-
-    fun savePreset(section: Section, name: String) {
-        if (name.isBlank()) return
-        when (section) {
-            Section.SLOT_BINDING -> { slotPresets[name] = binds.toMap(); slotActive = name }
-            Section.LOADOUTS -> { loadoutPresets[name] = snapshot(loadoutKeybinds()); loadoutActive = name }
+    @EventHandler
+    fun onKeybind(event: KeybindEvent) {
+        if (slotBindingEnabled.getCurrentValue()) {
+            handleBindKey(event)
+            handleLoadKey(slotBinding, event)
         }
-        persist()
-    }
-
-    fun loadPreset(section: Section, name: String) {
-        when (section) {
-            Section.SLOT_BINDING -> {
-                val preset = slotPresets[name] ?: return
-                binds.clear()
-                binds.putAll(preset)
-                slotActive = name
-            }
-            Section.LOADOUTS -> {
-                val preset = loadoutPresets[name] ?: return
-                apply(preset, loadoutKeybinds())
-                loadoutActive = name
-            }
+        if (loadoutsEnabled.getCurrentValue()) {
+            handleLoadoutKey(event)
+            handleLoadKey(loadouts, event)
         }
-        persist()
-    }
-
-    fun deletePreset(section: Section, name: String) {
-        val removed = when (section) {
-            Section.SLOT_BINDING -> (slotPresets.remove(name) != null).also { if (it && slotActive == name) slotActive = "" }
-            Section.LOADOUTS -> (loadoutPresets.remove(name) != null).also { if (it && loadoutActive == name) loadoutActive = "" }
-        }
-        if (removed) persist()
-    }
-
-    fun renamePreset(section: Section, oldName: String, newName: String): Boolean {
-        val ok = when (section) {
-            Section.SLOT_BINDING -> slotPresets.renameKey(oldName, newName).also { if (it && slotActive == oldName) slotActive = newName }
-            Section.LOADOUTS -> loadoutPresets.renameKey(oldName, newName).also { if (it && loadoutActive == oldName) loadoutActive = newName }
-        }
-        if (ok) persist()
-        return ok
-    }
-
-    private fun snapshot(keybinds: Map<String, KeybindSetting>): Map<String, Int> =
-        keybinds.mapValues { it.value.getCurrentValue() }
-
-    private fun apply(preset: Map<String, Int>, keybinds: Map<String, KeybindSetting>) {
-        keybinds.forEach { (key, setting) -> setting.updateValue(preset[key] ?: -1) }
-    }
-
-    private fun <V> LinkedHashMap<String, V>.renameKey(oldName: String, newName: String): Boolean {
-        if (newName.isBlank() || newName == oldName || oldName !in this || newName in this) return false
-        val rebuilt = LinkedHashMap<String, V>()
-        forEach { (name, value) -> rebuilt[if (name == oldName) newName else name] = value }
-        clear()
-        putAll(rebuilt)
-        return true
     }
 
     @EventHandler
-    fun onKeybind(event: KeybindEvent) {
-        if (slotBindingEnabled.getCurrentValue()) handleBindKey(event)
-        if (loadoutsEnabled.getCurrentValue()) handleLoadoutKey(event)
+    fun onClientTick(event: ClientTickEvent) {
+        val location = LocationUtils.location
+        if (location == Location.Unknown || location == lastLocation) return
+        lastLocation = location
+        if (slotBindingEnabled.getCurrentValue()) loadForLocation(slotBinding, location)
+        if (loadoutsEnabled.getCurrentValue()) loadForLocation(loadouts, location)
+    }
+
+    private fun <K> loadForLocation(group: PresetGroup<K>, location: Location) {
+        val preset = group.all.firstOrNull { it.autoLoad.location == location } ?: return
+        if (preset !== group.active) load(group, preset)
+    }
+
+    private fun <K> handleLoadKey(group: PresetGroup<K>, event: KeybindEvent) {
+        val screen = mc.gui.screen()
+        val isTyping = screen != null && (screen !is AbstractContainerScreen<*> || screen.focused is EditBox)
+        if (!isTyping) group.nextForKey(event.key.value)?.let { load(group, it) }
+    }
+
+    private fun <K> load(group: PresetGroup<K>, preset: Preset<K>) {
+        group.activate(preset)
+        modMessage("§aLoaded preset ${preset.name}.")
     }
 
     @EventHandler
@@ -196,15 +134,14 @@ object InventoryPresets : Module(
             return
         }
 
-        if (binds[sourceSlot] == hotbarIndex) {
-            binds.remove(sourceSlot)
-            persist()
+        val preset = slotBinding.activeOrNew()
+        if (preset.binds[sourceSlot] == hotbarIndex) {
+            slotBinding.update { preset.binds.remove(sourceSlot) }
             modMessage("§aUnbound the hovered slot from hotbar slot ${hotbarIndex + 1}.")
             return
         }
 
-        binds[sourceSlot] = hotbarIndex
-        persist()
+        slotBinding.update { preset.binds[sourceSlot] = hotbarIndex }
         modMessage("§aPaired the hovered slot with hotbar slot ${hotbarIndex + 1}.")
     }
 
@@ -215,7 +152,7 @@ object InventoryPresets : Module(
 
         val menu = (mc.gui.screen() as? InventoryScreen)?.menu ?: return
 
-        binds[event.slotId]?.let { hotbarIndex ->
+        activeBinds[event.slotId]?.let { hotbarIndex ->
             event.cancel()
             swapWithHotbarSlot(menu, event.slotId, hotbarIndex)
             return
@@ -223,7 +160,7 @@ object InventoryPresets : Module(
 
         val hotbarIndex = event.slotId - HOTBAR_MENU_SLOT_START
         if (hotbarIndex !in 0..8) return
-        val partnerSlot = binds.entries.firstOrNull { it.value == hotbarIndex }?.key ?: return
+        val partnerSlot = activeBinds.entries.firstOrNull { it.value == hotbarIndex }?.key ?: return
 
         event.cancel()
         swapWithHotbarSlot(menu, partnerSlot, hotbarIndex)
@@ -269,28 +206,23 @@ object InventoryPresets : Module(
         val now = System.currentTimeMillis()
         if (now < loadoutCooldownMs) return
 
-        val keyCode = event.key.value
+        val action = loadouts.active?.binds?.entries?.firstOrNull { it.value == event.key.value }?.key ?: return
         val menu = screen.menu
         val player = mc.player ?: return
 
-        val nextKey = lNextPage.getCurrentValue()
-        val prevKey = lPrevPage.getCurrentValue()
-
-        when {
-            nextKey != -1 && keyCode == nextKey -> {
+        when (action) {
+            NEXT_PAGE_KEY -> {
                 val slot = findByName(menu, "Next Page") ?: return
                 loadoutCooldownMs = now + 200L
                 leftClick(menu.containerId, slot, player)
             }
-            prevKey != -1 && keyCode == prevKey -> {
+            PREVIOUS_PAGE_KEY -> {
                 val slot = findByName(menu, "Previous Page") ?: return
                 loadoutCooldownMs = now + 200L
                 leftClick(menu.containerId, slot, player)
             }
             else -> {
-                val index = loadoutKeyIndex(keyCode)
-                if (index == -1) return
-
+                val index = LOADOUT_SLOT_KEYS.indexOf(action)
                 val target = collectLoadoutSlots(menu).getOrNull(index) ?: run {
                     modMessage("§cNo loadout at position ${index + 1}.")
                     return
@@ -307,8 +239,9 @@ object InventoryPresets : Module(
     }
 
     private fun unbindSlot(slotIndex: Int) {
-        if (binds.remove(slotIndex) != null) {
-            persist()
+        val binds = activeBinds
+        if (slotIndex in binds) {
+            removeBinds(setOf(slotIndex))
             modMessage("§aUnbound the hovered slot.")
             return
         }
@@ -320,20 +253,21 @@ object InventoryPresets : Module(
             return
         }
 
-        partners.forEach { binds.remove(it) }
-        persist()
+        removeBinds(partners)
         modMessage("§aUnbound ${partners.size} slot(s) from hotbar slot ${hotbarIndex + 1}.")
     }
 
+    private fun removeBinds(slots: Set<Int>) = slotBinding.update { slotBinding.active?.binds?.keys?.removeAll(slots) }
+
     private fun visiblePairs(): List<Pair<Int, Int>> {
-        if (alwaysShowLines || shiftDown() || bindKeyDown()) return binds.toList()
+        if (alwaysShowLines || shiftDown() || bindKeyDown()) return activeBinds.toList()
 
         val hoveredSlotIndex = hoveredSlot()?.index ?: return emptyList()
-        val pairsFromHoveredSlot = binds[hoveredSlotIndex]?.let { listOf(hoveredSlotIndex to it) }.orEmpty()
+        val pairsFromHoveredSlot = activeBinds[hoveredSlotIndex]?.let { listOf(hoveredSlotIndex to it) }.orEmpty()
 
         val hoveredHotbarIndex = hoveredSlotIndex - HOTBAR_MENU_SLOT_START
         if (hoveredHotbarIndex !in 0..8) return pairsFromHoveredSlot
-        return pairsFromHoveredSlot + binds.filterValues { it == hoveredHotbarIndex }.map { it.key to it.value }
+        return pairsFromHoveredSlot + activeBinds.filterValues { it == hoveredHotbarIndex }.map { it.key to it.value }
     }
 
     private fun centerX(accessor: AbstractContainerScreenAccessor, slot: Slot): Float =
@@ -393,99 +327,36 @@ object InventoryPresets : Module(
             ?.lowercase()
             .orEmpty()
 
-    private fun loadoutKeyIndex(keyCode: Int): Int {
-        if (keyCode == -1) return -1
-        val slots = listOf(lSlot1, lSlot2, lSlot3, lSlot4, lSlot5, lSlot6, lSlot7, lSlot8, lSlot9, lSlot10, lSlot11, lSlot12)
-        return slots.indexOfFirst { it.getCurrentValue() == keyCode }
-    }
-
-
     override fun load() {
         try {
-            if (!configFile.exists()) return
-            val root = Vexo.gson.fromJson(configFile.readText(), JsonObject::class.java) ?: return
+            val saved = readJson(configFile)
+            val savedSlotBinding = saved?.getAsJsonObject("slotBinding")
+            savedSlotBinding?.let(slotBinding::load)
+            saved?.getAsJsonObject("loadouts")?.let(loadouts::load)
 
-            root.getAsJsonObject("slotBinding")?.let { sb ->
-                slotActive = sb.get("active")?.asString ?: ""
-                binds.clear()
-                sb.getAsJsonObject("binds")?.let { binds.putAll(readIntMap(it)) }
-                slotPresets.clear()
-                sb.getAsJsonObject("presets")?.entrySet()?.forEach { (name, value) ->
-                    if (value.isJsonObject) slotPresets[name] = readIntMap(value.asJsonObject)
-                }
+            if (isLegacyFormat(savedSlotBinding)) {
+                val legacyBinds = savedSlotBinding?.getAsJsonObject("binds")?.let(slotBinding::parseBinds).orEmpty()
+                val legacyLoadoutKeys = readLegacyLoadoutKeys(readJson(File(Vexo.configDir, "config.json")))
+                slotBinding.adoptLegacySetup(legacyBinds)
+                loadouts.adoptLegacySetup(legacyLoadoutKeys)
+                save()
             }
-
-            readKeybindSection(root.getAsJsonObject("loadouts"), loadoutPresets) { loadoutActive = it }
         } catch (e: Exception) {
             logError(e, this)
         }
     }
 
-    private fun persist() {
+    private fun readJson(file: File): JsonObject? =
+        if (file.exists()) Vexo.gson.fromJson(file.readText(), JsonObject::class.java) else null
+
+    private fun save() {
         try {
             val root = JsonObject()
-
-            val slotBinding = JsonObject()
-            slotBinding.addProperty("active", slotActive)
-            slotBinding.add("binds", writeIntMap(binds))
-            val slotPresetsJson = JsonObject()
-            slotPresets.forEach { (name, map) -> slotPresetsJson.add(name, writeIntMap(map)) }
-            slotBinding.add("presets", slotPresetsJson)
-            root.add("slotBinding", slotBinding)
-
-            root.add("loadouts", writeKeybindSection(loadoutActive, loadoutPresets))
-
+            root.add("slotBinding", slotBinding.toJson())
+            root.add("loadouts", loadouts.toJson())
             configFile.writeText(Vexo.gson.toJson(root))
         } catch (e: Exception) {
             logError(e, this)
         }
-    }
-
-    private fun writeKeybindSection(active: String, presets: Map<String, Map<String, Int>>): JsonObject {
-        val section = JsonObject()
-        section.addProperty("active", active)
-        val presetsJson = JsonObject()
-        presets.forEach { (name, map) ->
-            val mapJson = JsonObject()
-            map.forEach { (key, value) -> mapJson.addProperty(key, value) }
-            presetsJson.add(name, mapJson)
-        }
-        section.add("presets", presetsJson)
-        return section
-    }
-
-    private inline fun readKeybindSection(
-        section: JsonObject?,
-        target: LinkedHashMap<String, Map<String, Int>>,
-        setActive: (String) -> Unit
-    ) {
-        section ?: return
-        setActive(section.get("active")?.asString ?: "")
-        target.clear()
-        section.getAsJsonObject("presets")?.entrySet()?.forEach { (name, value) ->
-            if (!value.isJsonObject) return@forEach
-            val map = linkedMapOf<String, Int>()
-            value.asJsonObject.entrySet().forEach { (key, element) ->
-                if (element.isJsonPrimitive && element.asJsonPrimitive.isNumber) map[key] = element.asInt
-            }
-            target[name] = map
-        }
-    }
-
-    private fun readIntMap(json: JsonObject): Map<Int, Int> {
-        val result = linkedMapOf<Int, Int>()
-        for ((key, value) in json.entrySet()) {
-            val partnerMenuSlot = key.toIntOrNull() ?: continue
-            val hotbarIndex = value.asInt
-            if (hotbarIndex !in 0..8) continue
-            result[partnerMenuSlot] = hotbarIndex
-        }
-        return result
-    }
-
-    private fun writeIntMap(map: Map<Int, Int>): JsonObject {
-        val json = JsonObject()
-        map.forEach { (partnerMenuSlot, hotbarIndex) -> json.addProperty(partnerMenuSlot.toString(), hotbarIndex) }
-        return json
     }
 }
