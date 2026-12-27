@@ -74,7 +74,7 @@ object DungeonPartyFinder : Module(
     private val pending: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val originalLinesCache = ConcurrentHashMap<String, Component>()
-    private val slotHighlights = mutableMapOf<Slot, Int>()
+    private val slotHighlights = mutableSetOf<Slot>()
 
     private var tickCounter = 0
     private var lastScreen: Screen? = null
@@ -121,7 +121,7 @@ object DungeonPartyFinder : Module(
             if (highlightMissingClass && myClass != null && isDungeonParty(lore)) {
                 val itemName = slot.item.hoverName.string.removeFormatting().trim()
                 if (isPartyItem(itemName) && myClass !in partyMemberClasses(lore)) {
-                    slotHighlights[slot] = missingClassColor.getRGBA()
+                    slotHighlights += slot
                 }
             }
         }
@@ -131,13 +131,13 @@ object DungeonPartyFinder : Module(
 
     @EventHandler
     fun onSlotGuiRender(event: SlotGuiRenderEvent) {
-        val color = slotHighlights[event.slot] ?: return
+        if (event.slot !in slotHighlights) return
         event.context.fill(
             event.slot.x,
             event.slot.y,
             event.slot.x + 16,
             event.slot.y + 16,
-            color
+            missingClassColor.getRGBA()
         )
     }
 

@@ -47,7 +47,7 @@ class GuiSettingsOverlay(private val onClose: (GuiSettingsOverlay) -> Unit) : El
                 height = 14.units
                 background(4, color = Theme::accent)
             })
-            +ColorPicker(GuiPrefs.accentColor, allowAlpha = false, boxHeight = 60f) { GuiPrefs.accentColor = it }
+            +ColorPicker(GuiPrefs.accent, allowAlpha = false, boxHeight = 60f) { GuiPrefs.accent = it }
                 .apply { gap = 4f }
 
             +stack {

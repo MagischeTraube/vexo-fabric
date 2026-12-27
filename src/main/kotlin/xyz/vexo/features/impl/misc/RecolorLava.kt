@@ -36,7 +36,8 @@ object RecolorLava : Module(
         "Color",
         "Custom tint applied to the lava",
         default = Color(0, 120, 255, 255),
-        allowAlpha = false
+        allowAlpha = false,
+        allowChroma = false
     ).dependsOn { colorMode == ColorMode.COLOR }
         .apply { onChange = { refreshChunks() } }
 

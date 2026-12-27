@@ -9,21 +9,27 @@ import xyz.vexo.ui.Direction
 import xyz.vexo.ui.DragArea
 import xyz.vexo.ui.Element
 import xyz.vexo.ui.Size
+import xyz.vexo.ui.Text
+import xyz.vexo.ui.row
 import xyz.vexo.ui.units
+import xyz.vexo.utils.ChromaColor
 
 class ColorPicker(
-    initial: Color,
+    initial: ChromaColor,
     allowAlpha: Boolean,
+    allowChroma: Boolean = true,
     boxHeight: Float = 100f,
-    private val onChange: (Color) -> Unit
+    private val onChange: (ChromaColor) -> Unit
 ) : Element(Direction.COLUMN) {
     private var hue: Float
     private var saturation: Float
     private var brightness: Float
-    private var alpha = initial.alpha / 255f
+    private var alpha = initial.base.alpha / 255f
+    private var chroma = initial.chroma
+    private val shownHue get() = if (chroma) ChromaColor.currentHue() else hue
 
     init {
-        val hsb = Color.RGBtoHSB(initial.red, initial.green, initial.blue, null)
+        val hsb = Color.RGBtoHSB(initial.base.red, initial.base.green, initial.base.blue, null)
         hue = hsb[0]
         saturation = hsb[1]
         brightness = hsb[2]
@@ -33,11 +39,31 @@ class ColorPicker(
         +HueBar()
         +ShadeBox(boxHeight)
         if (allowAlpha) +AlphaBar()
+        if (allowChroma) +createChromaRow()
     }
 
-    private fun opaqueColor() = Color.getHSBColor(hue, saturation, brightness)
+    private fun createChromaRow() = row {
+        width = Size.Fill
+        height = 20.units
+        onClick = { toggleChroma() }
+        +Text("Chroma").apply { width = Size.Fill }
+        +ToggleSwitch { chroma }
+    }
 
-    private fun report() = onChange(opaqueColor().withAlpha((alpha * 255).toInt()))
+    /** White, gray and black have no hue to animate, so they become a full color first. */
+    private fun toggleChroma() {
+        chroma = !chroma
+        if (chroma && saturation * brightness < MIN_CHROMA_INTENSITY) {
+            saturation = 1f
+            brightness = 1f
+        }
+        report()
+    }
+
+    private fun report() {
+        val color = Color.getHSBColor(hue, saturation, brightness).withAlpha((alpha * 255).toInt())
+        onChange(ChromaColor(color, chroma))
+    }
 
     private abstract inner class Bar : DragArea() {
         init {
@@ -55,6 +81,7 @@ class ColorPicker(
 
         override fun onMove(x: Float, y: Float) {
             hue = x
+            chroma = false
             report()
         }
 
@@ -63,7 +90,7 @@ class ColorPicker(
             colors.zipWithNext().forEachIndexed { i, (start, end) ->
                 canvas.gradient(left + i * segment, top, segment, actualHeight, CornerColors.horizontal(start, end))
             }
-            drawHandle(canvas, hue)
+            drawHandle(canvas, shownHue)
         }
     }
 
@@ -74,7 +101,7 @@ class ColorPicker(
         }
 
         override fun drawContent(canvas: Canvas) {
-            val color = opaqueColor()
+            val color = Color.getHSBColor(shownHue, saturation, brightness)
             canvas.gradient(left, top, actualWidth, actualHeight, CornerColors.horizontal(color.withAlpha(0), color))
             drawHandle(canvas, alpha)
         }
@@ -94,7 +121,7 @@ class ColorPicker(
         }
 
         override fun drawContent(canvas: Canvas) {
-            val fullColor = Color.getHSBColor(hue, 1f, 1f)
+            val fullColor = Color.getHSBColor(shownHue, 1f, 1f)
             canvas.gradient(left, top, actualWidth, actualHeight, CornerColors.horizontal(Color.WHITE, fullColor))
             canvas.gradient(left, top, actualWidth, actualHeight, CornerColors.vertical(Color.BLACK.withAlpha(0), Color.BLACK))
             canvas.fill(
@@ -107,5 +134,6 @@ class ColorPicker(
     private companion object {
         const val HANDLE_WIDTH = 6f
         const val POINTER_SIZE = 12f
+        const val MIN_CHROMA_INTENSITY = 0.1f
     }
 }

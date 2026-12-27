@@ -2,6 +2,7 @@ package xyz.vexo.clickgui
 
 import com.google.gson.JsonObject
 import xyz.vexo.Vexo
+import xyz.vexo.utils.ChromaColor
 import xyz.vexo.utils.Loadable
 import xyz.vexo.utils.logError
 import java.awt.Color
@@ -20,7 +21,8 @@ object GuiPrefs: Loadable {
      * Accent / brand color used across the GUI.
      * Defaults to the Vexo indigo.
      */
-    var accentColor: Color = Color(99, 102, 241)
+    var accent = ChromaColor(Color(99, 102, 241))
+    val accentColor: Color get() = accent.current
 
     /**
      * Window size level 1..5 (3 = default).
@@ -36,24 +38,10 @@ object GuiPrefs: Loadable {
             field = value.coerceIn(1, 5)
         }
 
-    /**
-     * Module names the user starred/favorited.
-     */
     val favorites: MutableSet<String> = linkedSetOf()
 
-    /**
-     * Returns whether the given module name is in the favorites list
-     *
-     * @param name The module name to check
-     * @return true if the module is favorited
-     */
     fun isFavorite(name: String): Boolean = name in favorites
 
-    /**
-     * Toggles the given module name in the favorites list and persists to disk
-     *
-     * @param name The module name to toggle
-     */
     fun toggleFavorite(name: String) {
         if (!favorites.add(name)) favorites.remove(name)
         save()
@@ -84,10 +72,6 @@ object GuiPrefs: Loadable {
         else -> 1.2f
     }
 
-    /**
-     * Loads GUI preferences from the [file]
-     * If the file does not exist, default values are kept
-     */
     override fun load() {
         try {
             if (!file.exists()) return
@@ -99,11 +83,12 @@ object GuiPrefs: Loadable {
             root.get("scale")?.let { scale = it.asInt }
             root.get("featureScale")?.let { featureScale = it.asInt }
             root.getAsJsonObject("accent")?.let { c ->
-                accentColor = Color(
+                val base = Color(
                     c.get("r")?.asInt ?: 99,
                     c.get("g")?.asInt ?: 102,
                     c.get("b")?.asInt ?: 241
                 )
+                accent = ChromaColor(base, c.get("chroma")?.asBoolean == true)
             }
             root.getAsJsonArray("favorites")?.forEach { favorites.add(it.asString) }
         } catch (e: Exception) {
@@ -111,9 +96,6 @@ object GuiPrefs: Loadable {
         }
     }
 
-    /**
-     * Saves all GUI preferences to the [file]
-     */
     fun save() {
         try {
             val root = JsonObject()
@@ -124,9 +106,10 @@ object GuiPrefs: Loadable {
             root.addProperty("scale", scale)
             root.addProperty("featureScale", featureScale)
             JsonObject().apply {
-                addProperty("r", accentColor.red)
-                addProperty("g", accentColor.green)
-                addProperty("b", accentColor.blue)
+                addProperty("r", accent.base.red)
+                addProperty("g", accent.base.green)
+                addProperty("b", accent.base.blue)
+                addProperty("chroma", accent.chroma)
                 root.add("accent", this)
             }
             com.google.gson.JsonArray().apply {

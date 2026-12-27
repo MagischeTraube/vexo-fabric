@@ -10,7 +10,7 @@ import xyz.vexo.clickgui.GuiPrefs
 import xyz.vexo.utils.chatbuttons.ChatButton
 import xyz.vexo.Vexo.mc
 
-private fun accentColor(): TextColor = TextColor.fromRgb(GuiPrefs.accentColor.rgb and 0xFFFFFF)
+private fun accentColor(): TextColor = TextColor.fromRgb(GuiPrefs.accent.base.rgb and 0xFFFFFF)
 
 /**
  * Sends a command to the server.

@@ -78,6 +78,6 @@ private fun colorRow(setting: ColorSetting) = column {
         width = Size.Fill
         padding = Insets(top = 2f, bottom = 10f)
         visible = { expanded }
-        +ColorPicker(setting.getCurrentValue(), setting.allowAlpha) { setting.updateValue(it) }
+        +ColorPicker(setting.color, setting.allowAlpha, setting.allowChroma) { setting.color = it }
     }
 }
