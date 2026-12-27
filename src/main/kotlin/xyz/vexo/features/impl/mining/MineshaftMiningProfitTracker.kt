@@ -38,9 +38,9 @@ import xyz.vexo.utils.renderString
  * The session lasts until the game is closed or `/vexo miningprofit reset`, the Mineshaft until you change the world.
  *
  * A corpse's loot goes into the sacks too, and the sack message follows its chat message a few seconds later. What
- * the corpse gave is taken out of the next sack update that has it, however late that comes, so nothing counts
- * twice: gems and scrap are the only loot the sack changes look at. Caged Wisp and Shattered Locket do not go into a sack, and neither do
- * Flawless gems, so nothing is taken out for them.
+ * the corpse gave is taken out of the next sack update that has it, as long as you stay in the same world, so nothing
+ * counts twice: gems and scrap are the only loot the sack changes look at. Caged Wisp and Shattered Locket do not go
+ * into a sack, and neither do Flawless gems, so nothing is taken out for them.
  *
  * The profit per hour is over the active time only: all the time in a Mineshaft, and in the Dwarven Mines the time
  * until a set number of seconds after the last block you mined. A mined block is told by the Mining XP in your action
@@ -179,7 +179,7 @@ object MineshaftMiningProfitTracker : Module(
 
     private val allLoots = listOf(sessionLoot, mineshaftLoot)
 
-    private val pending = HashMap<String, Int>()
+    private val pendingCorpseLoot = HashMap<String, Int>()
 
     /** Flawed Gemstones from Pristine procs since the last sack message of this world. */
     private val pristine = HashMap<ShaftGem, Int>()
@@ -212,8 +212,7 @@ object MineshaftMiningProfitTracker : Module(
     fun reset() {
         sessionLoot.clear()
         mineshaftLoot.clear()
-        pending.clear()
-        clearSample()
+        pristine.clear()
         lootType = null
         activeSeconds = 0L
         lastMined = 0L
@@ -236,6 +235,7 @@ object MineshaftMiningProfitTracker : Module(
         inMineshaft = false
         mineshaftLoot.clear()
         lootType = null
+        pendingCorpseLoot.clear()
     }
 
     /** Sends the profit of the Mineshaft you just left. */
@@ -296,9 +296,9 @@ object MineshaftMiningProfitTracker : Module(
      * @return What is left of [amount] once the corpse's part is out.
      */
     private fun withoutCorpse(id: String, amount: Int): Int {
-        val waiting = pending[id] ?: return amount
+        val waiting = pendingCorpseLoot[id] ?: return amount
         val taken = min(waiting, amount)
-        if (taken == waiting) pending.remove(id) else pending[id] = waiting - taken
+        if (taken == waiting) pendingCorpseLoot.remove(id) else pendingCorpseLoot[id] = waiting - taken
         return amount - taken
     }
 
@@ -404,7 +404,7 @@ object MineshaftMiningProfitTracker : Module(
 
         allLoots.forEach { it.corpseLoot.merge(id, amount, Int::plus) }
         if (goesIntoSack) {
-            pending.merge(id, amount, Int::plus)
+            pendingCorpseLoot.merge(id, amount, Int::plus)
         }
         if (GemstonePrices.lootPrice(id, priceSettings.options) <= 0) {
             logDebug("[Mining Profit] No price for ${type.displayName} corpse loot \"$name\" ($id), counted as 0")
