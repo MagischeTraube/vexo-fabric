@@ -58,5 +58,6 @@ object Theme {
     fun sliderTrack(): Color = ClickGuiColor.SLIDER_TRACK_COLOR
     fun handle(): Color = ClickGuiColor.WHITE_SLIDER_HANDLE_COLOR
     fun success(): Color = ClickGuiColor.SUCCESS_COLOR
+    fun danger(): Color = ClickGuiColor.DANGER_COLOR
     fun star(): Color = Color(250, 204, 21) // gold for favorites
 }

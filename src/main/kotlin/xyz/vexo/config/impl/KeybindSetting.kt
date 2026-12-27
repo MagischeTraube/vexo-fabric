@@ -3,7 +3,8 @@ package xyz.vexo.config.impl
 import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import xyz.vexo.config.Setting
-import xyz.vexo.clickgui.ClickGui
+import xyz.vexo.clickgui.components.settings.KeybindButton
+import xyz.vexo.ui.UiScreen
 import xyz.vexo.Vexo.mc
 
 /**
@@ -19,14 +20,8 @@ class KeybindSetting(
 ) : Setting<Int>(name, description, value = default) {
     companion object {
         @JvmStatic
-        fun isListeningForKeybinds(): Boolean {
-            val screen = mc.gui.screen()
-            return screen is ClickGui &&
-                    screen.activeKeybindSettings.any { it.listening }
-        }
+        fun isListeningForKeybinds(): Boolean = (mc.gui.screen() as? UiScreen)?.focusedElement is KeybindButton
     }
-
-    var listening: Boolean = false
 
     override fun toJson() = JsonPrimitive(getCurrentValue())
 

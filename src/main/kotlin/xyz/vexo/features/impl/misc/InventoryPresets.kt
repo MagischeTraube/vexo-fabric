@@ -2,7 +2,6 @@ package xyz.vexo.features.impl.misc
 
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
-import gg.essential.universal.UScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.core.component.DataComponents
@@ -46,10 +45,10 @@ object InventoryPresets : Module(
     private val loadoutsEnabled = BooleanSetting("Loadouts", "Enable the Loadouts keybind sub-feature", true)
 
     private val slotPresetsButton = ButtonSetting("Slot Binding Presets", "Save and switch between named binding sets", "Manage") {
-        UScreen.displayScreen(InventoryPresetGui(mc.gui.screen(), Section.SLOT_BINDING))
+        mc.gui.setScreen(InventoryPresetGui(mc.gui.screen(), Section.SLOT_BINDING))
     }
     private val loadoutPresetsButton = ButtonSetting("Loadout Presets", "Save and switch between named Loadout keybind sets", "Manage") {
-        UScreen.displayScreen(InventoryPresetGui(mc.gui.screen(), Section.LOADOUTS))
+        mc.gui.setScreen(InventoryPresetGui(mc.gui.screen(), Section.LOADOUTS))
     }
 
     private val bindKey = KeybindSetting("Bind", "Hold over a slot, release over a hotbar slot to pair them")

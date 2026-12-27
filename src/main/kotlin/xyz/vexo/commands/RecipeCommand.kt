@@ -2,7 +2,7 @@ package xyz.vexo.commands
 
 import com.github.stivais.commodore.Commodore
 import com.github.stivais.commodore.utils.GreedyString
-import gg.essential.universal.UScreen
+import xyz.vexo.Vexo.mc
 import xyz.vexo.features.impl.misc.CustomRecipeGui
 import xyz.vexo.features.impl.misc.recipe.RecipeGui
 import xyz.vexo.utils.runAfterClientTicks
@@ -15,7 +15,7 @@ val RecipeCommand = Commodore("recipe") {
             return@runs
         }
         runAfterClientTicks(1) {
-            UScreen.displayScreen(RecipeGui())
+            mc.gui.setScreen(RecipeGui())
         }
     }
 
@@ -25,7 +25,7 @@ val RecipeCommand = Commodore("recipe") {
             return@runs
         }
         runAfterClientTicks(1) {
-            UScreen.displayScreen(RecipeGui(itemName.string))
+            mc.gui.setScreen(RecipeGui(itemName.string))
         }
     }
 }

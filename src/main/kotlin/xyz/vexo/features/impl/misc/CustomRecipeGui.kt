@@ -1,6 +1,5 @@
 package xyz.vexo.features.impl.misc
 
-import gg.essential.universal.UScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
@@ -69,7 +68,7 @@ object CustomRecipeGui : Module(
         event.cancel()
         returnSearch = null
         mc.player?.closeContainer()
-        runAfterClientTicks(1) { UScreen.displayScreen(RecipeGui(search, scroll)) }
+        runAfterClientTicks(1) { mc.gui.setScreen(RecipeGui(search, scroll)) }
     }
 
     private fun isBackToSkyBlockMenu(stack: ItemStack): Boolean {

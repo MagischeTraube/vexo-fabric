@@ -1,13 +1,5 @@
-package xyz.vexo.clickgui.theme
+package xyz.vexo.ui
 
-import gg.essential.elementa.UIComponent
-import gg.essential.elementa.constraints.ConstraintType
-import gg.essential.elementa.constraints.resolution.ConstraintVisitor
-import gg.essential.elementa.font.DefaultFonts
-import gg.essential.elementa.font.FontProvider
-import gg.essential.elementa.renderer.ElementaExtractor
-import gg.essential.universal.UGraphics
-import gg.essential.universal.render.UGpuSampler
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
@@ -19,60 +11,68 @@ import java.awt.geom.Line2D
 import java.awt.image.BufferedImage
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import xyz.vexo.Vexo.mc
+import xyz.vexo.utils.logError
+import xyz.vexo.utils.renderString
 
-/** Draws a TrueType font from glyph atlases rasterized at the exact on-screen size, so text stays sharp. */
-class SmoothFont(resource: String) : FontProvider {
+/**
+ * Draws a TrueType font from glyph atlases rasterized at the exact on-screen size, so text stays sharp.
+ * Text with characters the font does not have is drawn in Minecraft's font.
+ */
+class SmoothFont private constructor(resource: String) {
 
-    override var cachedValue: FontProvider = this
-    override var recalculate: Boolean = false
-    override var constrainTo: UIComponent? = null
-
-    private val font: Font = SmoothFont::class.java.getResourceAsStream(resource)
-        .let { requireNotNull(it) { "Missing font $resource" } }
-        .use { Font.createFont(Font.TRUETYPE_FONT, it) }
-        .deriveFont(FONT_SIZE)
-
-    private val advances = GLYPHS.associateWith { advanceOf(font, it) }
-    private val capHeight = font.createGlyphVector(RENDER_CONTEXT, "H").visualBounds.height.toFloat()
-    private val atlases = mutableMapOf<Int, Atlas>()
-
-    override fun visitImpl(visitor: ConstraintVisitor, type: ConstraintType) = Unit
-
-    override fun getStringWidth(string: String, pointSize: Float): Float =
-        if (canDraw(string)) string.sumOf { advances.getValue(it).toDouble() }.toFloat()
-        else FALLBACK.getStringWidth(string, pointSize)
-
-    override fun getStringHeight(string: String, pointSize: Float): Float = LINE_HEIGHT
-
-    override fun getBaseLineHeight(): Float = capHeight
-
-    override fun getBelowLineHeight(): Float = DESCENT
-
-    override fun getShadowHeight(): Float = 0f
-
-    override fun extract(
-        extractor: ElementaExtractor,
-        string: String,
-        color: Color,
-        x: Int,
-        y: Int,
-        scale: Float,
-        shadow: Boolean,
-        shadowColor: Color?
-    ) {
-        if (!canDraw(string)) return FALLBACK.extract(extractor, string, color, x, y, scale, false, null)
-
-        val scaleStep = (scale * SCALE_STEPS).roundToInt().coerceAtLeast(1)
-        val atlas = atlases.getOrPut(scaleStep) { Atlas(font.deriveFont(FONT_SIZE * scaleStep / SCALE_STEPS)) }
-        val baseline = y + (capHeight * scale).roundToInt()
-        var penX = x.toFloat()
-        string.forEach { char ->
-            if (!char.isWhitespace()) atlas.draw(extractor, char, penX.roundToInt(), baseline, color)
-            penX += advances.getValue(char) * scale
-        }
+    private val font: Font? = try {
+        SmoothFont::class.java.getResourceAsStream(resource)
+            .let { requireNotNull(it) { "Missing font $resource" } }
+            .use { Font.createFont(Font.TRUETYPE_FONT, it) }
+            .deriveFont(FONT_SIZE)
+    } catch (e: Throwable) {
+        logError(Exception("Could not load $resource", e), this)
+        null
     }
 
-    private fun canDraw(string: String) = string.all { it in advances }
+    private val advances = font?.let { GLYPHS.associateWith { char -> advanceOf(it, char) } }.orEmpty()
+    private val capHeight = font?.createGlyphVector(RENDER_CONTEXT, "H")?.visualBounds?.height?.toFloat() ?: 0f
+    private val atlases = mutableMapOf<Int, Atlas>()
+
+    fun width(text: String): Float =
+        if (canDraw(text)) text.sumOf { advances.getValue(it).toDouble() }.toFloat() else mc.font.width(text).toFloat()
+
+    /** Splits the text into lines of at most [maxWidth], breaking between words. */
+    fun wrap(text: String, maxWidth: Float): List<String> = text.lines().flatMap { paragraph ->
+        val lines = mutableListOf("")
+        paragraph.split(' ').forEach { word ->
+            val extended = if (lines.last().isEmpty()) word else "${lines.last()} $word"
+            if (lines.last().isEmpty() || width(extended) <= maxWidth) lines[lines.lastIndex] = extended
+            else lines += word
+        }
+        lines
+    }
+
+    /** Draws one line of text, vertically centered in [LINE_HEIGHT] below [y]. */
+    fun draw(canvas: Canvas, text: String, x: Float, y: Float, scale: Float, color: Color) {
+        if (font == null || !canDraw(text)) return drawVanilla(canvas, text, x, y, scale, color)
+
+        val pixelScale = scale * canvas.pixelsPerUnit
+        val scaleStep = (pixelScale * SCALE_STEPS).roundToInt().coerceAtLeast(1)
+        val atlas = atlases.getOrPut(scaleStep) { Atlas(font.deriveFont(FONT_SIZE * scaleStep / SCALE_STEPS)) }
+        val baseline = canvas.toPixels(y + (LINE_HEIGHT + capHeight) / 2 * scale)
+        val colors = CornerColors(color)
+        var penX = x * canvas.pixelsPerUnit
+        val quads = text.mapNotNull { char ->
+            val glyphX = penX.roundToInt()
+            penX += advances.getValue(char) * pixelScale
+            if (char.isWhitespace()) null else atlas.quad(char, glyphX, baseline, colors)
+        }
+        canvas.drawQuads(atlas.texture, quads)
+    }
+
+    private fun drawVanilla(canvas: Canvas, text: String, x: Float, y: Float, scale: Float, color: Color) {
+        val top = y + (LINE_HEIGHT - VANILLA_CAP_HEIGHT) / 2 * scale
+        renderString(canvas.graphics, text, x * canvas.guiScale, top * canvas.guiScale, scale * canvas.guiScale, color.rgb, false)
+    }
+
+    private fun canDraw(text: String) = text.all { it in advances }
 
     private class Atlas(font: Font) {
         private val metrics = font.getLineMetrics(GLYPHS, RENDER_CONTEXT)
@@ -84,18 +84,17 @@ class SmoothFont(resource: String) : FontProvider {
         private val cells = GLYPHS.withIndex().associate { (index, char) ->
             char to Pair(index % COLUMNS * cellWidth, index / COLUMNS * cellHeight)
         }
-        private val texture = UGraphics.getTexture(rasterize(font))
+        val texture = rasterize(font).toTexture("font ${font.fontName} ${font.size2D}")
 
-        fun draw(extractor: ElementaExtractor, char: Char, penX: Int, baseline: Int, color: Color) {
+        fun quad(char: Char, penX: Int, baseline: Int, colors: CornerColors): Quad {
             val (cellX, cellY) = cells.getValue(char)
             val left = penX - CELL_PADDING
             val top = baseline - ascent
-            extractor.blit(
+            return Quad(
                 left, top, left + cellWidth, top + cellHeight,
                 cellX / width.toFloat(), cellY / height.toFloat(),
                 (cellX + cellWidth) / width.toFloat(), (cellY + cellHeight) / height.toFloat(),
-                texture.gpuTextureView, SAMPLER,
-                textureContentImmutable = false, premultipliedAlpha = false, color
+                colors
             )
         }
 
@@ -128,24 +127,19 @@ class SmoothFont(resource: String) : FontProvider {
 
     companion object {
         const val SEARCH_ICON = '\uE000'
+        const val LINE_HEIGHT = 10f
 
         private const val FONT_SIZE = 10.35f
-        private const val LINE_HEIGHT = 10f
-        private const val DESCENT = 2f
+        private const val VANILLA_CAP_HEIGHT = 7f
         private const val SCALE_STEPS = 16f
         private const val COLUMNS = 16
         private const val CELL_PADDING = 2
 
-        private val FALLBACK: FontProvider = DefaultFonts.VANILLA_FONT_RENDERER
         private val GLYPHS = ((' '..'~') + ('\u00A0'..'\u00FF') + "★☆▶◀▼–—…•$SEARCH_ICON".toList()).joinToString("")
         private val RENDER_CONTEXT = FontRenderContext(null, true, true)
-        private val SAMPLER = UGpuSampler(
-            UGpuSampler.AddressMode.CLAMP_TO_EDGE,
-            UGpuSampler.AddressMode.CLAMP_TO_EDGE,
-            UGpuSampler.FilterMode.NEAREST,
-            UGpuSampler.FilterMode.NEAREST,
-            false
-        )
+
+        val REGULAR by lazy { SmoothFont("/assets/vexo/fonts/Inter-Medium.ttf") }
+        val BOLD by lazy { SmoothFont("/assets/vexo/fonts/Inter-SemiBold.ttf") }
 
         private fun advanceOf(font: Font, char: Char): Float =
             if (char == SEARCH_ICON) font.size2D * 0.8f

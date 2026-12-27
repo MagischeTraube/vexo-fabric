@@ -2,7 +2,7 @@ package xyz.vexo.commands
 
 import com.github.stivais.commodore.Commodore
 import com.github.stivais.commodore.utils.GreedyString
-import gg.essential.universal.UScreen
+import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.ClickGui
 import xyz.vexo.features.impl.mining.MineshaftMiningProfitTracker
 import xyz.vexo.features.impl.mining.MiningStatsScanner
@@ -15,13 +15,13 @@ import xyz.vexo.hud.MoveActiveHudsGui
 val VexoCommand = Commodore("vexo") {
     runs {
         runAfterClientTicks(1) {
-            UScreen.displayScreen(ClickGui())
+            mc.gui.setScreen(ClickGui())
         }
     }
 
     literal("move").runs {
         runAfterClientTicks(1) {
-            UScreen.displayScreen(MoveActiveHudsGui())
+            mc.gui.setScreen(MoveActiveHudsGui())
         }
     }
 

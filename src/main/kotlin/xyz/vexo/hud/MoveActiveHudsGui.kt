@@ -1,199 +1,106 @@
 package xyz.vexo.hud
 
-import gg.essential.elementa.ElementaVersion
-import gg.essential.elementa.WindowScreen
-import gg.essential.elementa.components.*
-import gg.essential.elementa.constraints.*
-import gg.essential.elementa.dsl.*
-import gg.essential.elementa.effects.OutlineEffect
-import gg.essential.elementa.renderer.ElementaExtractor
-import gg.essential.universal.UKeyboard
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
-import net.minecraft.client.gui.GuiGraphicsExtractor
-import xyz.vexo.Vexo.mc
-import xyz.vexo.clickgui.components.ClickGuiColor
-import xyz.vexo.config.impl.HudSetting
-import xyz.vexo.config.ConfigManager
-import xyz.vexo.utils.renderString
-import xyz.vexo.utils.runAfterClientTicks
 import java.awt.Color
 import kotlin.math.roundToInt
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
+import xyz.vexo.Vexo.mc
+import xyz.vexo.clickgui.components.ClickGuiColor
+import xyz.vexo.config.ConfigManager
+import xyz.vexo.config.impl.HudSetting
+import xyz.vexo.utils.renderString
 
-/**
- * GUI for moving, scaling, and positioning active HUD elements.
- * Shows all HUDs that are currently active (module enabled + dependsOn conditions met).
- */
-class MoveActiveHudsGui : WindowScreen(ElementaVersion.V10) {
-    private val hudComponents = mutableMapOf<HudSetting, DraggableHudComponent>()
+/** Screen for moving and scaling the HUDs that are currently active. */
+class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
+    private val huds = HudManager.getActiveHuds().map { MovableHud(it) }
+    private var dragged: MovableHud? = null
 
-    init {
-        setupUI()
-        window.onKeyType { charTyped, keyCode ->
-            if (keyCode == UKeyboard.KEY_ESCAPE) {
-                mc.execute {
-                    runAfterClientTicks(1) {
-                        displayScreen(null)
-                    }
-                }
-            }
-        }
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+        drawCentered(graphics, "Move HUD Elements - Drag to reposition", 10f, 1.5f, ClickGuiColor.ACCENT_COLOR)
+        drawCentered(graphics, "Press ESC to save and exit", 35f, 1f, ClickGuiColor.GRAY_TEXT_COLOR)
+        if (huds.isEmpty()) drawCentered(graphics, "No active HUDs found", height / 2f, 1.2f, ClickGuiColor.GRAY_TEXT_COLOR)
+        huds.forEach { it.draw(graphics) }
     }
 
-    override fun initScreen(width: Int, height: Int) {
-        super.initScreen(width, height)
-        ScreenEvents.afterExtract(this).register { _, graphics, _, _, _ ->
-            hudComponents.values.forEach { it.renderTexts(graphics) }
-        }
+    private fun drawCentered(graphics: GuiGraphicsExtractor, text: String, y: Float, scale: Float, color: Color) =
+        renderString(graphics, text, (width - mc.font.width(text) * scale) / 2, y, scale, color.rgb)
+
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        dragged = hudAt(event.x, event.y)
+        return dragged != null
     }
 
-    private fun setupUI() {
-        UIContainer().constrain {
-            x = CenterConstraint()
-            y = 10.pixels()
-            width = ChildBasedSizeConstraint()
-            height = ChildBasedSizeConstraint()
-        }.apply {
-            UIText("Move HUD Elements - Drag to reposition").constrain {
-                textScale = 1.5.pixels()
-            }.setColor(ClickGuiColor.ACCENT_COLOR) childOf this
-        } childOf window
-
-        UIText("Press ESC to save and exit").constrain {
-            x = CenterConstraint()
-            y = 35.pixels()
-            textScale = 1.pixels()
-        }.setColor(ClickGuiColor.GRAY_TEXT_COLOR) childOf window
-
-        val activeHuds = HudManager.getActiveHuds()
-
-        if (activeHuds.isEmpty()) {
-            UIText("No active HUDs found").constrain {
-                x = CenterConstraint()
-                y = CenterConstraint()
-                textScale = 1.2.pixels()
-            }.setColor(ClickGuiColor.GRAY_TEXT_COLOR) childOf window
-        } else {
-            activeHuds.forEach { hudSetting ->
-                val hudComponent = DraggableHudComponent(hudSetting)
-                hudComponents[hudSetting] = hudComponent
-                hudComponent childOf window
-            }
-        }
+    override fun mouseDragged(event: MouseButtonEvent, dragX: Double, dragY: Double): Boolean {
+        dragged?.moveBy(dragX.toFloat(), dragY.toFloat())
+        return dragged != null
     }
 
-    private class HudText(private val content: String) : UIText(content) {
-        override fun extractComponent(extractor: ElementaExtractor) = Unit
-
-        fun render(graphics: GuiGraphicsExtractor) {
-            val pixelsPerUnit = mc.window.guiScale.toFloat()
-            renderString(
-                graphics,
-                content,
-                (getLeft() * pixelsPerUnit).roundToInt() / pixelsPerUnit,
-                (getTop() * pixelsPerUnit).roundToInt() / pixelsPerUnit,
-                getTextScale(),
-                getColor().rgb
-            )
-        }
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        dragged = null
+        return true
     }
 
-    /**
-     * Draggable component that represents a HUD element.
-     */
-    private inner class DraggableHudComponent(val hudSetting: HudSetting) : UIContainer() {
-        private val hudElement = hudSetting.getCurrentValue()
-        private var isDragging = false
-        private var dragOffsetX = 0f
-        private var dragOffsetY = 0f
-        private val texts: List<HudText>
-
-        init {
-            constrain {
-                x = (hudElement.x - PADDING_X).pixels()
-                y = (hudElement.y - PADDING_Y).pixels()
-                width = ChildBasedRangeConstraint() + 10.pixels()
-                height = ChildBasedRangeConstraint() + 6.pixels()
-            }
-
-            val segments = hudElement.preview?.map { it to Color(it.color) }
-                ?: hudElement.text.split('\n').mapIndexed { i, line ->
-                    PreviewSegment(line, 0, i * LINE_HEIGHT, 0) to ClickGuiColor.WHITE_TEXT_COLOR
-                }
-            texts = segments.map { (segment, color) ->
-                HudText(segment.text).constrain {
-                    x = (PADDING_X + segment.x * hudElement.scale).pixels()
-                    y = (PADDING_Y + segment.y * hudElement.scale).pixels()
-                    textScale = hudElement.scale.pixels()
-                }.apply { setColor(color) } childOf this
-            }
-
-            enableEffect(OutlineEffect(ClickGuiColor.ACCENT_COLOR, 1f))
-
-            onMouseClick { event ->
-                isDragging = true
-                dragOffsetX = event.relativeX
-                dragOffsetY = event.relativeY
-            }
-
-
-            onMouseRelease {
-                isDragging = false
-            }
-
-            onMouseDrag { mouseX, mouseY, _ ->
-                if (!isDragging) return@onMouseDrag
-
-                val newX = mouseX - dragOffsetX + getLeft()
-                val newY = mouseY - dragOffsetY + getTop()
-
-                val newXClamped = newX.coerceIn(-PADDING_X.toFloat(), window.getWidth() - getWidth())
-                val newYClamped = newY.coerceIn(-PADDING_Y.toFloat(), window.getHeight() - getHeight())
-
-                setX(newXClamped.pixels())
-                setY(newYClamped.pixels())
-            }
-
-
-            onMouseScroll { event ->
-                val delta = if (event.delta > 0) 0.1f else -0.1f
-
-                hudElement.scale = (hudElement.scale + delta).coerceAtLeast(0.1f)
-
-                texts.forEachIndexed { i, text ->
-                    val segment = segments[i].first
-                    text.setTextScale(hudElement.scale.pixels())
-                    text.setX((PADDING_X + segment.x * hudElement.scale).pixels())
-                    text.setY((PADDING_Y + segment.y * hudElement.scale).pixels())
-                }
-            }
-
-        }
-
-        fun renderTexts(graphics: GuiGraphicsExtractor) = texts.forEach { it.render(graphics) }
-
-        /**
-         * Saves the current position back to the HUD setting.
-         */
-        fun savePosition() {
-            // The container is larger than the HUD by the padding, so the HUD itself sits inside it
-            val xPos = (getLeft() + PADDING_X).roundToInt()
-            val yPos = (getTop() + PADDING_Y).roundToInt()
-            hudSetting.setPos(xPos, yPos)
-        }
+    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
+        val hud = hudAt(mouseX, mouseY) ?: return false
+        hud.changeScale(if (scrollY > 0) 0.1f else -0.1f)
+        return true
     }
 
-    override fun onScreenClose() {
-        hudComponents.forEach { (hudSetting, component) ->
-            component.savePosition()
-        }
+    private fun hudAt(x: Double, y: Double) = huds.lastOrNull { it.contains(x.toFloat(), y.toFloat()) }
+
+    override fun removed() {
+        huds.forEach { it.savePosition() }
         ConfigManager.save()
     }
 
-    override fun isPauseScreen(): Boolean = false
+    override fun isPauseScreen() = false
+
+    private inner class MovableHud(private val setting: HudSetting) {
+        private val element = setting.getCurrentValue()
+        private val segments = element.preview ?: element.text.split('\n').mapIndexed { line, text ->
+            PreviewSegment(text, 0, line * LINE_HEIGHT, ClickGuiColor.WHITE_TEXT_COLOR.rgb)
+        }
+        private val contentWidth = segments.maxOfOrNull { it.x + mc.font.width(it.text) } ?: 0
+        private val contentHeight = segments.maxOfOrNull { it.y + LINE_HEIGHT } ?: 0
+
+        private var x = element.x.toFloat()
+        private var y = element.y.toFloat()
+        private val left get() = x - PADDING_X
+        private val top get() = y - PADDING_Y
+        private val outerWidth get() = contentWidth * element.scale + 2 * PADDING_X
+        private val outerHeight get() = contentHeight * element.scale + 2 * PADDING_Y
+
+        fun contains(pointX: Float, pointY: Float) =
+            pointX in left..left + outerWidth && pointY in top..top + outerHeight
+
+        fun moveBy(deltaX: Float, deltaY: Float) {
+            x = (x + deltaX).coerceIn(0f, (width - outerWidth + PADDING_X).coerceAtLeast(0f))
+            y = (y + deltaY).coerceIn(0f, (height - outerHeight + PADDING_Y).coerceAtLeast(0f))
+        }
+
+        fun changeScale(delta: Float) {
+            element.scale = (element.scale + delta).coerceAtLeast(0.1f)
+        }
+
+        fun draw(graphics: GuiGraphicsExtractor) {
+            graphics.outline(
+                left.roundToInt() - 1, top.roundToInt() - 1,
+                outerWidth.roundToInt() + 2, outerHeight.roundToInt() + 2, ClickGuiColor.ACCENT_COLOR.rgb
+            )
+            segments.forEach {
+                val color = Color(it.color).rgb
+                renderString(graphics, it.text, x + it.x * element.scale, y + it.y * element.scale, element.scale, color)
+            }
+        }
+
+        fun savePosition() = setting.setPos(x.roundToInt(), y.roundToInt())
+    }
 
     private companion object {
         const val LINE_HEIGHT = 9
-        const val PADDING_X = 5
-        const val PADDING_Y = 3
+        const val PADDING_X = 5f
+        const val PADDING_Y = 3f
     }
 }

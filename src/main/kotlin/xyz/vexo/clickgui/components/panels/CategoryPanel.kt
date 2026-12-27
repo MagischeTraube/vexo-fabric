@@ -1,31 +1,27 @@
 package xyz.vexo.clickgui.components.panels
 
 import com.mojang.blaze3d.Blaze3D
-import gg.essential.elementa.UIComponent
-import gg.essential.elementa.components.ScrollComponent
-import gg.essential.elementa.components.UIBlock
-import gg.essential.elementa.components.UIContainer
-import gg.essential.elementa.components.UIRoundedRectangle
-import gg.essential.elementa.constraints.CenterConstraint
-import gg.essential.elementa.dsl.*
-import gg.essential.universal.UScreen
-import xyz.vexo.clickgui.components.GuiText
+import java.net.URI
 import xyz.vexo.Vexo.mc
-import xyz.vexo.clickgui.gpx
-import xyz.vexo.clickgui.textScale
-import xyz.vexo.clickgui.gsib
-import xyz.vexo.clickgui.theme.GuiFont
-import xyz.vexo.clickgui.theme.Theme
-import xyz.vexo.clickgui.theme.colorTo
+import xyz.vexo.clickgui.components.accentButton
+import xyz.vexo.clickgui.components.divider
+import xyz.vexo.clickgui.components.navButton
 import xyz.vexo.features.Category
 import xyz.vexo.hud.MoveActiveHudsGui
+import xyz.vexo.ui.Direction
+import xyz.vexo.ui.Element
+import xyz.vexo.ui.ScrollArea
+import xyz.vexo.ui.Size
+import xyz.vexo.ui.column
+import xyz.vexo.ui.insets
+import xyz.vexo.ui.stack
+import xyz.vexo.ui.units
 import xyz.vexo.utils.logError
-import java.awt.Color
-import java.net.URI
 
 class CategoryPanel(
-    private val onNavClick: (Nav) -> Unit
-) : UIContainer() {
+    private val selected: () -> Nav?,
+    private val onSelect: (Nav) -> Unit
+) : Element(Direction.ROW) {
 
     sealed interface Nav {
         val label: String
@@ -43,108 +39,36 @@ class CategoryPanel(
         }
     }
 
-    private class Button(val background: UIComponent, val label: UIComponent)
-
-    private val buttons = mutableMapOf<Nav, Button>()
-    private var selected: Nav? = null
-
     init {
-        constrain {
-            width = WIDTH.gpx()
-            height = 100.percent()
+        width = 122.units
+        height = Size.Fill
+        +column {
+            width = Size.Fill
+            height = Size.Fill
+            padding = insets(8, 8)
+            gap = GAP
+            +ScrollArea(showBar = false).apply {
+                gap = GAP
+                +createNavButton(Nav.Favorites)
+                +createNavButton(Nav.Active)
+                +stack {
+                    width = Size.Fill
+                    height = 7.units
+                    +divider()
+                }
+                Category.entries.forEach { +createNavButton(Nav.Cat(it)) }
+            }
+            +stack { height = 2.units }
+            +accentButton("Move HUD") { mc.gui.setScreen(MoveActiveHudsGui()) }
+            +accentButton("Discord", ::openDiscord)
         }
-
-        UIBlock(Theme.divider()).constrain {
-            x = 0.pixels(true)
-            width = 1.pixel()
-            height = 100.percent()
-        } childOf this
-
-        val navigation = ScrollComponent("", innerPadding = 0f).constrain {
-            x = MARGIN.gpx()
-            y = MARGIN.gpx()
-            width = 100.percent() - (2 * MARGIN).gpx()
-            height = 100.percent() - (FOOTER_HEIGHT + MARGIN).gpx()
-        } childOf this
-
-        createNavButton(Nav.Favorites) childOf navigation
-        createNavButton(Nav.Active) childOf navigation
-        createSeparator() childOf navigation
-        Category.entries.forEach { createNavButton(Nav.Cat(it)) childOf navigation }
-
-        createFooterButton("Move HUD") {
-            mc.execute { UScreen.displayScreen(MoveActiveHudsGui()) }
-        }.constrain { y = (MARGIN + BUTTON_HEIGHT + GAP).gpx(true) } childOf this
-        createFooterButton("Discord", ::openDiscord).constrain { y = MARGIN.gpx(true) } childOf this
-    }
-
-    fun select(nav: Nav?) {
-        selected?.let { buttons[it] }?.apply {
-            background.colorTo(Theme.navButton())
-            label.colorTo(Theme.textPrimary())
-        }
-        selected = nav
-        nav?.let { buttons[it] }?.apply {
-            background.colorTo(Theme.navButtonSelected())
-            label.colorTo(Theme.accentText())
+        +divider().apply {
+            width = 1.units
+            height = Size.Fill
         }
     }
 
-    private fun createNavButton(nav: Nav): UIComponent {
-        val button = UIContainer().constrain {
-            y = gsib(GAP)
-            width = 100.percent()
-            height = BUTTON_HEIGHT.gpx()
-        }
-        val background = addBackground(button, Theme.navButton())
-        val label = GuiText(nav.label).constrain {
-            x = 10.gpx()
-            y = CenterConstraint()
-            textScale = 1.textScale()
-        }.setColor(Theme.textPrimary()) childOf button
-        buttons[nav] = Button(background, label)
-
-        button.onMouseEnter { if (selected != nav) background.colorTo(Theme.navButtonHover()) }
-        button.onMouseLeave { if (selected != nav) background.colorTo(Theme.navButton()) }
-        button.onMouseClick { onNavClick(nav) }
-        return button
-    }
-
-    private fun createFooterButton(text: String, onClick: () -> Unit): UIComponent {
-        val button = UIContainer().constrain {
-            x = MARGIN.gpx()
-            width = 100.percent() - (2 * MARGIN).gpx()
-            height = BUTTON_HEIGHT.gpx()
-        }
-        val background = addBackground(button, Theme.accent())
-        GuiText(text, GuiFont.bold).constrain {
-            x = CenterConstraint()
-            y = CenterConstraint()
-            textScale = 1.textScale()
-        }.setColor(Theme.textOnAccent()) childOf button
-
-        button.onMouseEnter { background.colorTo(Theme.accentHover()) }
-        button.onMouseLeave { background.colorTo(Theme.accent()) }
-        button.onMouseClick { onClick() }
-        return button
-    }
-
-    private fun addBackground(button: UIComponent, color: Color): UIComponent = UIRoundedRectangle(4f).constrain {
-        width = 100.percent()
-        height = 100.percent()
-    }.setColor(color) childOf button
-
-    private fun createSeparator(): UIComponent = UIContainer().constrain {
-        y = gsib()
-        width = 100.percent()
-        height = 9.gpx()
-    }.apply {
-        UIBlock(Theme.divider()).constrain {
-            y = CenterConstraint()
-            width = 100.percent()
-            height = 1.pixel()
-        } childOf this
-    }
+    private fun createNavButton(nav: Nav) = navButton(nav.label, { selected() == nav }) { onSelect(nav) }
 
     private fun openDiscord() {
         try {
@@ -155,10 +79,6 @@ class CategoryPanel(
     }
 
     private companion object {
-        const val WIDTH = 122f
-        const val MARGIN = 8f
         const val GAP = 3f
-        const val BUTTON_HEIGHT = 22f
-        const val FOOTER_HEIGHT = 2 * BUTTON_HEIGHT + GAP + 2 * MARGIN
     }
 }

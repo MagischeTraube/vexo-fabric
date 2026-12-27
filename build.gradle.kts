@@ -13,7 +13,6 @@ base {
 }
 
 repositories {
-	maven("https://repo.essential.gg/repository/maven-public")
 	maven("https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1")
 	maven("https://maven.terraformersmc.com/")
 	maven("https://jitpack.io")
@@ -28,16 +27,6 @@ dependencies {
 	implementation("net.fabricmc:fabric-language-kotlin:${property("fabric_kotlin_version")}")
 	runtimeOnly("me.djtheredstoner:DevAuth-fabric:${property("devauth_version")}")
 	compileOnly("com.terraformersmc:modmenu:${property("modmenu_version")}")
-
-	property("elementa_version").let {
-		implementation("gg.essential:elementa:$it")
-		include("gg.essential:elementa:$it")
-	}
-
-	property("uc_version").let {
-		implementation("gg.essential:universalcraft-26.3-fabric:$it")
-		include("gg.essential:universalcraft-26.3-fabric:$it")
-	}
 
 	property("commodore_version").let {
 		implementation("com.github.stivais:Commodore:$it")
