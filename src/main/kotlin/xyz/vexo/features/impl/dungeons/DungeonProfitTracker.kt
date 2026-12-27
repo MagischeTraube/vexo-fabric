@@ -33,6 +33,12 @@ object DungeonProfitTracker : Module(
         default = true
     )
 
+    private val fancyGui by BooleanSetting(
+        "Fancy GUI",
+        "Shows the breakdown panel in the style of the Vexo GUI",
+        default = true
+    ).apply { dependsOn { showBreakdown } }
+
     private val breakdownSide by SelectorSetting(
         "Breakdown Side",
         "Which side of the GUI the breakdown panel appears on",
@@ -142,7 +148,7 @@ object DungeonProfitTracker : Module(
             accessor.vexoLeftPos(), accessor.vexoTopPos(), accessor.vexoImageWidth(), screen.width,
             highlightColor.getRGBA(),
             if (showSecondChest) secondChestColor.getRGBA() else null,
-            showBreakdown, breakdownSide
+            showBreakdown, breakdownSide, fancyGui
         )
     }
 

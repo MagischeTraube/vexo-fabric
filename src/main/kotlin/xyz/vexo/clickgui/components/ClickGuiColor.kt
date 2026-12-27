@@ -13,6 +13,7 @@ object ClickGuiColor {
 
     // Accent & interactive
     val ACCENT_COLOR                        = Color(99, 102, 241)
+    val SUCCESS_COLOR                       = Color(52, 211, 153)
     val DANGER_COLOR                        = Color(220, 60, 70)
 
     // Separators

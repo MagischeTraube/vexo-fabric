@@ -19,12 +19,14 @@ import xyz.vexo.utils.renderSlotLabel
 /**
  * A single priced row of the profit GUI; [parts] are the sub-rows (e.g. a key's recipe).
  * [error] marks rows containing an item that has no price in the API (rendered red).
+ * [color] is the RGB color the item has in the lore.
  */
 data class Entry(
     val label: String,
     val value: Long,
     val parts: List<Entry> = emptyList(),
-    val error: Boolean = false
+    val error: Boolean = false,
+    val color: Int? = null
 )
 
 /**
@@ -172,6 +174,8 @@ class ChestProfitEngine(private val valuer: Valuer) {
 
     private var croesusCacheHash = 0
     private var croesusCacheResult: Map<Slot, Int> = emptyMap()
+
+    private var breakdownPanel: Pair<Breakdown, BreakdownPanel>? = null
 
     private val reportedErrors = HashSet<String>()
 
@@ -332,7 +336,9 @@ class ChestProfitEngine(private val valuer: Valuer) {
 
         valuer.overrideBreakdown(costLines, costs)?.let { return it }
 
-        val loot = lootLines.mapIndexed { i, line -> lootEntry(line, petTierOf(comps[lootStart + i])) }
+        val loot = lootLines.mapIndexed { i, line ->
+            lootEntry(line, petTierOf(comps[lootStart + i])).copy(color = lastColor(comps[lootStart + i]))
+        }
         val total = loot.sumOf { it.value } - costs.sumOf { it.value }
         return Breakdown(loot, costs, total)
     }
@@ -457,6 +463,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
      * @param secondChestColor color for the second-best chest, or null to skip it entirely
      * @param showBreakdown whether to render the breakdown panel
      * @param breakdownSide side of the GUI the breakdown panel is on
+     * @param fancyBreakdown whether to draw the breakdown in the style of the ClickGui
      * @return the slot-to-color map to apply via [onSlotGuiRender]-style highlighting; empty if no chest was found
      */
     fun renderChestGui(
@@ -469,7 +476,8 @@ class ChestProfitEngine(private val valuer: Valuer) {
         highlightColor: Int,
         secondChestColor: Int?,
         showBreakdown: Boolean,
-        breakdownSide: PanelSide
+        breakdownSide: PanelSide,
+        fancyBreakdown: Boolean = false
     ): Map<Slot, Int> {
         val chests = cachedChests(screen)
         if (chests.isEmpty()) return emptyMap()
@@ -489,7 +497,9 @@ class ChestProfitEngine(private val valuer: Valuer) {
 
         renderProfitLabel(ctx, leftPos, topPos, slot, breakdown.total, LabelPosition.BELOW)
 
-        if (showBreakdown) {
+        if (showBreakdown && fancyBreakdown) {
+            breakdownPanelFor(breakdown, anyApiError).draw(ctx, leftPos, topPos, imageWidth, screenWidth, breakdownSide)
+        } else if (showBreakdown) {
             renderBreakdown(ctx, leftPos, topPos, imageWidth, screenWidth, breakdown, breakdownSide, anyApiError)
         }
 
@@ -500,6 +510,11 @@ class ChestProfitEngine(private val valuer: Valuer) {
         }
 
         return highlights
+    }
+
+    private fun breakdownPanelFor(breakdown: Breakdown, anyApiError: Boolean): BreakdownPanel {
+        breakdownPanel?.let { (shown, panel) -> if (shown === breakdown) return panel }
+        return BreakdownPanel(breakdown, anyApiError).also { breakdownPanel = breakdown to it }
     }
 
     /**
