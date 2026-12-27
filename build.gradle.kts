@@ -74,6 +74,10 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
+tasks.withType<AbstractArchiveTask>().configureEach {
+	archiveVersion.set("${project.version}+${project.property("minecraft_version")}")
+}
+
 tasks.jar {
 	inputs.property("archivesName", base.archivesName)
 
