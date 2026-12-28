@@ -33,7 +33,8 @@ data class LoadoutInputs(
     val flowstate: Int,
     val lapidary: Int,
     val gemDrill: Boolean,
-    val fuelTankCut: Double
+    val fuelTankCut: Double,
+    val gemFortuneEquipment: Set<ShaftGem> = emptySet()
 )
 
 /**
@@ -160,6 +161,7 @@ class ShaftModel(
 object MineshaftCalculator {
     const val GEMS_PER_TIER = 80.0
     private const val ROUGH_PER_BLOCK = 4.0
+    private const val GEM_EQUIPMENT_FORTUNE = 30.0
     private const val SECONDS_PER_COLD_STEP = 150.0
     private const val FASTER_PER_STEP = 0.25
     private const val SECONDS_PER_COLD = 5.0
@@ -328,6 +330,8 @@ object MineshaftCalculator {
     private class Miner(i: ShaftInputs, l: LoadoutInputs, fiesta: FiestaBonus, mayhemCooldown: Double) {
         val miningFortune = (l.miningFortune + fiesta.miningFortune) * fiesta.fortuneFactor
         val gemFortune = l.gemstoneFortune + fiesta.gemstoneFortune
+        private val gemFortuneEquipment = l.gemFortuneEquipment
+        private val equipmentFortune = GEM_EQUIPMENT_FORTUNE * fiesta.fortuneFactor
         val pristine = l.pristine + i.bal * BAL_PRISTINE_PER_LEVEL
         val speed = l.miningSpeed + (if (l.skyMall) SKY_MALL_CHANCE * 100 else 0.0) + l.flowstate * 200.0
         private val gemSpeed = (if (l.professional > 0) 50.0 + l.professional * 5 else 0.0) + l.lapidary * 20.0 +
@@ -347,6 +351,8 @@ object MineshaftCalculator {
             return (1 - mayhemChance) * ((1 - skyMallChance) * uptime(1.0) + skyMallChance * uptime(0.8)) +
                 mayhemChance * ((1 - skyMallChance) * uptime(0.75) + skyMallChance * uptime(0.75 * 0.8))
         }
+
+        fun equipmentFortune(gem: ShaftGem): Double = if (gem in gemFortuneEquipment) equipmentFortune else 0.0
 
         /** Blocks per second on a gem of [strength], with and without the ability, scaled by [efficiency]. */
         fun breakRate(strength: Int, speed: Double, efficiency: Double): Double {
@@ -421,7 +427,7 @@ object MineshaftCalculator {
             val miningSeconds = miningSeconds(type, blocksPerSecond)
             val inside = setupSeconds + miningSeconds
             val blocks = miningSeconds * blocksPerSecond * (1 + (spread + littlefootSpread(setupSeconds, inside)) / 100)
-            val rough = roughGems(blocks, fortune + coldFortune(cold.averageUntil(inside)))
+            val rough = roughGems(blocks, fortune + miner.equipmentFortune(gem) + coldFortune(cold.averageUntil(inside)))
 
             fun gemCoins(pristine: Double) = rough * finesPerRough(pristine) * i.prices.coinsPerFine(gem)
             val scrapCoins = MineshaftUtils.expectedScraps(blocks, scrapFactor) * i.prices.scrap
@@ -468,7 +474,7 @@ object MineshaftCalculator {
         val blocks = expectedBlocksPerSpawn(i.spawnGem.blockQuality, i.surveyor, i.spawning.coreOfTheMountain)
         val blocksPerSecond = miner.breakRate(gem.strength, miner.speed, i.spawnEfficiency)
 
-        val gemCoins = roughGems(blocks, miner.miningFortune + miner.gemFortune) * finesPerRough(miner.pristine) * i.prices.coinsPerFine(gem)
+        val gemCoins = roughGems(blocks, miner.miningFortune + miner.gemFortune + miner.equipmentFortune(gem)) * finesPerRough(miner.pristine) * i.prices.coinsPerFine(gem)
         val refinedCoins = REFINED_MINERALS_PER_SPAWN * fiesta.refinedMultiplier * i.prices.refinedMineral
         return Earning(
             coins = gemCoins + blocks * fiesta.glossyCoinsPerBlock(gem) + refinedCoins,

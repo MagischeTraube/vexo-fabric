@@ -32,6 +32,7 @@ import xyz.vexo.utils.MiningLoadout
 import xyz.vexo.utils.MiningStat
 import xyz.vexo.utils.MiningStats
 import xyz.vexo.utils.MiningUtils
+import xyz.vexo.utils.ShaftGem
 import xyz.vexo.utils.chatbuttons.CallbackButton
 import xyz.vexo.utils.logInfo
 import xyz.vexo.utils.modButtonsMessage
@@ -372,7 +373,8 @@ object MiningStatsScanner {
                     drill = held.hoverName.string.removeFormatting().trim(),
                     drillEnchants = readDrillEnchants(drillLore),
                     fuelTank = drillLore.firstNotNullOfOrNull { fuelTankRegex.find(it)?.groupValues?.get(1) },
-                    pendantOfDivan = items.any { PENDANT_OF_DIVAN in it.name }
+                    pendantOfDivan = items.any { PENDANT_OF_DIVAN in it.name },
+                    gemFortuneEquipment = readGemFortuneEquipment(items)
                 )
                 log("Read ${stats.size} mining stats")
                 advance()
@@ -383,6 +385,10 @@ object MiningStatsScanner {
             else -> guide("Open your stats menu: type /stats")
         }
     }
+
+    /** Gemstones of the [MiningStats.GEM_EQUIPMENT] pieces in the stats menu. */
+    private fun readGemFortuneEquipment(items: List<MenuItem>): Set<ShaftGem> =
+        MiningStats.GEM_EQUIPMENT.filterKeys { piece -> items.any { piece in it.name } }.values.toSet()
 
     /** The equipped pet from the stats menu, or null if the menu shows none. */
     private fun readMenuPet(items: List<MenuItem>): Pet? =
@@ -692,6 +698,7 @@ object MiningStatsScanner {
         log("Enchants: " + loadout.drillEnchants.entries.joinToString { "${it.key} ${it.value}" }.ifEmpty { "none found" })
         log("Pet: " + (loadout.pet?.let { "$it level ${loadout.petLevel}" } ?: "none found"))
         log("Pendant of Divan: " + if (loadout.pendantOfDivan) "equipped" else "not equipped")
+        log("Gemstone equipment: " + loadout.gemFortuneEquipment.joinToString { it.displayName }.ifEmpty { "none" })
 
         val (unlocked, locked) = loadout.perks.values.partition { it.isUnlocked }
         log("HOTM perks: " + unlocked.joinToString { "${it.name} ${it.level + it.bonusLevel}" + if (it.enabled) "" else " (disabled)" }.ifEmpty { "none" })

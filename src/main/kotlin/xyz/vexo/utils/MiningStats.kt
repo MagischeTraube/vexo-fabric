@@ -60,6 +60,7 @@ data class HotmPerk(
  * @param drillEnchants Mining enchants of the drill by name, e.g. "Flowstate" to 3.
  * @param fuelTank Fuel tank of the drill without " Fuel Tank", e.g. "Perfectly-Cut", or null if none was found.
  * @param pendantOfDivan Whether a Pendant of Divan was equipped (+2.5 Gemstone Spread in Mineshafts).
+ * @param gemFortuneEquipment Gemstones whose equipment piece was equipped (see [MiningStats.GEM_EQUIPMENT]).
  */
 data class MiningLoadout(
     val perks: Map<String, HotmPerk> = emptyMap(),
@@ -70,7 +71,8 @@ data class MiningLoadout(
     val drill: String? = null,
     val drillEnchants: Map<String, Int> = emptyMap(),
     val fuelTank: String? = null,
-    val pendantOfDivan: Boolean = false
+    val pendantOfDivan: Boolean = false,
+    val gemFortuneEquipment: Set<ShaftGem> = emptySet()
 ) {
     /** Level of the Glacite Golem, 0 if another pet or none is equipped. */
     val golemLevel: Int get() = if (pet == MiningStats.GLACITE_GOLEM) petLevel else 0
@@ -144,6 +146,14 @@ data class MiningStats(
         val MINING_ENCHANTS = listOf("Flowstate", "Lapidary", "Paleontologist")
 
         const val GLACITE_GOLEM = "Glacite Golem"
+
+        /** Equipment that gives +30 Mining Fortune on one gemstone. */
+        val GEM_EQUIPMENT = mapOf(
+            "Amber Necklace" to ShaftGem.AMBER,
+            "Sapphire Cloak" to ShaftGem.SAPPHIRE,
+            "Jade Belt" to ShaftGem.JADE,
+            "Amethyst Gauntlet" to ShaftGem.AMETHYST
+        )
 
         val MINING_SHARDS = mapOf(
             "Abyssal Miner" to "Pickaxe Cooldown",

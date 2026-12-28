@@ -297,7 +297,8 @@ object MineshaftGuide : Module(
         flowstate = enchant("Flowstate"),
         lapidary = enchant("Lapidary"),
         gemDrill = isGemstoneDrill,
-        fuelTankCut = fuelTank?.let(fuelTankCuts::get) ?: 0.0
+        fuelTankCut = fuelTank?.let(fuelTankCuts::get) ?: 0.0,
+        gemFortuneEquipment = gemFortuneEquipment
     )
 
     private fun inputs(prices: ShaftPrices): ShaftInputs? {
