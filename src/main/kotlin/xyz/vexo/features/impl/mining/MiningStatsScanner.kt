@@ -1,6 +1,6 @@
 package xyz.vexo.features.impl.mining
 
-import java.util.Locale
+import xyz.vexo.utils.formatNumber
 import java.util.Optional
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -709,5 +709,5 @@ object MiningStatsScanner {
     }
 
     private fun formatValue(value: Double): String =
-        if (value % 1.0 == 0.0) "%,d".format(Locale.US, value.toLong()) else "%,.1f".format(Locale.US, value)
+        formatNumber(value, grouping = true, trimZeros = true)
 }

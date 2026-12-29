@@ -28,15 +28,3 @@ class ConsumableExpiryWatcher {
 
     fun reset() = last.clear()
 }
-
-/** [seconds] as "1h 5m", "5m" or "30s". */
-fun formatDuration(seconds: Long): String {
-    val h = seconds / 3600
-    val m = seconds % 3600 / 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        m > 0 -> "${m}m"
-        else -> "${seconds}s"
-    }
-}

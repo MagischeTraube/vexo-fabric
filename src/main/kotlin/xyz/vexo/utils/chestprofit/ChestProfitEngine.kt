@@ -1,6 +1,6 @@
 package xyz.vexo.utils.chestprofit
 
-import kotlin.math.abs
+import xyz.vexo.utils.formatCompact
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
@@ -78,22 +78,6 @@ class ChestProfitEngine(private val valuer: Valuer) {
         private val QTY_REGEX = Regex("""[x×]\s*([\d,]+)\s*$""")
 
         val ERROR_HIGHLIGHT_COLOR = java.awt.Color(255, 18, 0, 255).rgb
-
-        /**
-         * Shortens a coin amount with a k/M/B suffix, e.g. `1500` becomes `1.5k`.
-         *
-         * @param value the coin amount (may be negative)
-         * @return the compact string; amounts below 1,000 are shown in full
-         */
-        fun formatCoins(value: Long): String {
-            val a = abs(value)
-            return when {
-                a >= 1_000_000_000 -> "%.1fB".format(value / 1e9)
-                a >= 1_000_000 -> "%.1fM".format(value / 1e6)
-                a >= 1_000 -> "%.1fk".format(value / 1e3)
-                else -> value.toString()
-            }
-        }
 
         private val ENCHANT_BOOK_REGEX = Regex("""Enchanted Book \((.+) ([IVXLCDM]+)\)""")
         private val COINS_REGEX = Regex("""([\d,]+)\s*Coins?""", RegexOption.IGNORE_CASE)
@@ -379,7 +363,7 @@ class ChestProfitEngine(private val valuer: Valuer) {
         position: LabelPosition
     ) {
         val color = if (profit >= 0) 0xFF55FF55.toInt() else 0xFFFF5555.toInt()
-        renderSlotLabel(ctx, leftPos, topPos, slot, formatCoins(profit), position, color)
+        renderSlotLabel(ctx, leftPos, topPos, slot, formatCompact(profit), position, color)
     }
 
     /**
@@ -429,8 +413,8 @@ class ChestProfitEngine(private val valuer: Valuer) {
         add("§a§lLoot")
         for (e in breakdown.loot) {
             when {
-                e.error -> add("§c${e.label} +${formatCoins(e.value)} §c(API error)")
-                e.value > 0 -> add("§7${e.label} §a+${formatCoins(e.value)}")
+                e.error -> add("§c${e.label} +${formatCompact(e.value)} §c(API error)")
+                e.value > 0 -> add("§7${e.label} §a+${formatCompact(e.value)}")
                 else -> add("§8${e.label} §8(no price)")
             }
         }
@@ -438,12 +422,12 @@ class ChestProfitEngine(private val valuer: Valuer) {
         add("§c§lCost")
         if (breakdown.costs.isEmpty()) add("§7  none")
         for (e in breakdown.costs) {
-            add("§7${e.label} §c-${formatCoins(e.value)}")
-            for (p in e.parts) add("§8  ${p.label} §c-${formatCoins(p.value)}")
+            add("§7${e.label} §c-${formatCompact(e.value)}")
+            for (p in e.parts) add("§8  ${p.label} §c-${formatCompact(p.value)}")
         }
 
         val sign = if (breakdown.total >= 0) "§a+" else "§c"
-        add("§e§lProfit: $sign${formatCoins(breakdown.total)}")
+        add("§e§lProfit: $sign${formatCompact(breakdown.total)}")
         return lines
     }
 

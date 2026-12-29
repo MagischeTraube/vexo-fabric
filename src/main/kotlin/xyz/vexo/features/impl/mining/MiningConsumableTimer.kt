@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.mining
 
+import xyz.vexo.utils.formatClock
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
@@ -143,7 +144,7 @@ object MiningConsumableTimer : Module(
         val timeColor = if (totalSeconds <= 60) "§c" else "§a"
         val paused = consumable == Consumable.FIESTA_FLASK && ConsumableTracker.flaskPaused
         val suffix = if (paused) " §7(paused)" else ""
-        return Line(label, "$timeColor%d:%02d$suffix".format(totalSeconds / 60, totalSeconds % 60))
+        return Line(label, "$timeColor${formatClock(totalSeconds, showHours = false)}$suffix")
     }
 
     /**

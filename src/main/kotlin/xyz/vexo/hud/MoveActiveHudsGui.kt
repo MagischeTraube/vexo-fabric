@@ -1,8 +1,8 @@
 package xyz.vexo.hud
 
+import xyz.vexo.utils.formatNumber
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -295,7 +295,7 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
         }
 
         fun drawLabel(graphics: GuiGraphicsExtractor) {
-            val text = "${HudManager.displayName(setting)}  ${String.format(Locale.ROOT, "%.1f", element.scale)}x"
+            val text = "${HudManager.displayName(setting)}  ${formatNumber(element.scale)}x"
             val labelWidth = mc.font.width(text) + 8
             val labelLeft = left.coerceAtMost(this@MoveActiveHudsGui.width - labelWidth).coerceAtLeast(0)
             val labelTop = if (top >= LABEL_HEIGHT + 2) top - LABEL_HEIGHT - 2 else bottom + 2

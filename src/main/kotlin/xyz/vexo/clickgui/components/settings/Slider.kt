@@ -1,5 +1,6 @@
 package xyz.vexo.clickgui.components.settings
 
+import xyz.vexo.utils.formatNumber
 import java.awt.Color
 import kotlin.math.roundToInt
 import xyz.vexo.clickgui.theme.Theme
@@ -44,7 +45,7 @@ class Slider(private val setting: SliderSetting) : DragArea() {
             setting.increment >= 0.01 -> 2
             else -> 3
         }
-        return "%.${decimals}f".format(value)
+        return formatNumber(value, decimals)
     }
 
     private companion object {

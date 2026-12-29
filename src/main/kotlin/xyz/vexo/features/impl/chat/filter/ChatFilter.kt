@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.chat.filter
 
+import xyz.vexo.utils.formatCompact
 import net.minecraft.network.chat.Component
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.ButtonSetting
@@ -242,10 +243,6 @@ object ChatFilter : Module(
 
     private fun abbreviateNumber(raw: String): String {
         val value = raw.replace(",", "").toLongOrNull() ?: return raw
-        return when {
-            value >= 1_000_000 -> "%.1fM".format(value / 1_000_000.0)
-            value >= 1_000 -> "%.1fK".format(value / 1_000.0)
-            else -> value.toString()
-        }
+        return formatCompact(value).uppercase()
     }
 }

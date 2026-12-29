@@ -186,7 +186,7 @@ object SplitsManager {
             personalBest?.time(splits[totalIndex].name, rows.last().time / 1000f, "§6Total time §7took §6", sendMessages)
             if (!sendMessages) return@runAfterServerTicks
             rows.forEachIndexed { i, row ->
-                modMessage("§6${if (i == rows.lastIndex) "Total" else row.name} §7took §6${formatTime(row.time)}§7.")
+                modMessage("§6${if (i == rows.lastIndex) "Total" else row.name} §7took §6${formatTime(row.time, 2)}§7.")
             }
         }
     }
@@ -244,23 +244,6 @@ object SplitsManager {
             )
         }
     }
-}
-
-/**
- * Formats a duration in milliseconds as e.g. "1h 2m 3.45s".
- */
-fun formatTime(time: Long, decimalPlaces: Int = 2): String {
-    if (time == 0L) return "0s"
-    var remaining = time
-    val hours = (remaining / 3600000).toInt().let {
-        remaining -= it * 3600000L
-        if (it > 0) "${it}h " else ""
-    }
-    val minutes = (remaining / 60000).toInt().let {
-        remaining -= it * 60000L
-        if (it > 0) "${it}m " else ""
-    }
-    return "$hours$minutes${"%.${decimalPlaces}f".format(remaining / 1000f)}s"
 }
 
 private val TIME_PART_REGEX = Regex("""(\d+(?:\.\d+)?)\s*([hms])""")

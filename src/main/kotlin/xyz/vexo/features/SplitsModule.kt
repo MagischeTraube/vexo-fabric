@@ -1,5 +1,6 @@
 package xyz.vexo.features
 
+import xyz.vexo.utils.formatNumber
 import kotlin.math.abs
 import xyz.vexo.Vexo.mc
 import java.awt.Color
@@ -267,8 +268,8 @@ abstract class SplitsModule(
             val diffPace = if (Column.TIME !in columns && Column.TICK_TIME in columns) tickPace else pace
             lines += Line(summaryLabel("§eRun Pace", p), columns.map { column ->
                 when (column) {
-                    Column.TIME -> pace?.let { Cell(formatTime(it), p.time) } ?: mutedCell(p)
-                    Column.TICK_TIME -> tickPace?.let { Cell(formatTime(it), p.tick) } ?: mutedCell(p)
+                    Column.TIME -> pace?.let { Cell(formatTime(it, 2), p.time) } ?: mutedCell(p)
+                    Column.TICK_TIME -> tickPace?.let { Cell(formatTime(it, 2), p.tick) } ?: mutedCell(p)
                     Column.PB_DIFF -> if (diffPace != null && total.pb != null) diffCell(diffPace - total.pb, p) else mutedCell(p)
                     else -> EMPTY_CELL
                 }
@@ -315,8 +316,8 @@ abstract class SplitsModule(
     /** @param dynamic Overrides the time color in the dynamic schemes. */
     private fun cell(column: Column, row: SplitRow, pb: Long?, p: Palette, dynamic: Int?): Cell = when (column) {
         Column.NONE -> EMPTY_CELL
-        Column.TIME -> Cell(formatTime(row.time), dynamic ?: if (row.isCurrent) p.current else p.time)
-        Column.TICK_TIME -> Cell(formatTime(row.tickTime * 50), p.tick)
+        Column.TIME -> Cell(formatTime(row.time, 2), dynamic ?: if (row.isCurrent) p.current else p.time)
+        Column.TICK_TIME -> Cell(formatTime(row.tickTime * 50, 2), p.tick)
         Column.LAG_LOST -> lagCell(row.lag, p)
         Column.PB -> pbCell(pb, p)
         Column.PB_DIFF -> when {
@@ -338,9 +339,9 @@ abstract class SplitsModule(
     }
 
     private fun diffCell(diff: Long, p: Palette): Cell =
-        if (diff <= 0) Cell("-${formatTime(abs(diff))}", p.ahead) else Cell("+${formatTime(diff)}", p.behind)
+        if (diff <= 0) Cell("-${formatTime(abs(diff), 2)}", p.ahead) else Cell("+${formatTime(diff, 2)}", p.behind)
 
-    private fun pbCell(pb: Long?, p: Palette): Cell = pb?.let { Cell(formatTime(it), p.pb) } ?: mutedCell(p)
+    private fun pbCell(pb: Long?, p: Palette): Cell = pb?.let { Cell(formatTime(it, 2), p.pb) } ?: mutedCell(p)
 
     /** A cell placed in unscaled pixels relative to the HUD origin. */
     private class Placed(val cell: Cell, val x: Int, val y: Int)
@@ -437,7 +438,7 @@ abstract class SplitsModule(
 
     private fun renderCurrentSplit(event: HudRenderEvent, rows: List<SplitRow>, p: Palette) {
         val current = rows.find { it.isCurrent } ?: return
-        val cell = Cell("${"%.2f".format(current.tickTime / 20f)}s", p.tick)
+        val cell = Cell("${formatNumber(current.tickTime / 20f, 2)}s", p.tick)
         renderCell(event, cell, currentSplitHud.x.toFloat(), currentSplitHud.y.toFloat(), currentSplitHud.scale)
     }
 }

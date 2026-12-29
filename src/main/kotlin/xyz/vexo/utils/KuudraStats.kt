@@ -77,9 +77,9 @@ private fun renderKuudraStats(name: String, data: JsonObject) {
 
 
     statLine("  §e§lProfile")
-    statLine("  §7Magical Power: §b${grouped(int("magical_power"))}")
+    statLine("  §7Magical Power: §b${formatNumber(int("magical_power"), 0, grouping = true)}")
     statLine("  §7Catacombs: §a${int("cata_level")}")
-    statLine("  §7Infernal Runs: §d${grouped(kuudraRuns("infernal"))}")
+    statLine("  §7Infernal Runs: §d${formatNumber(kuudraRuns("infernal"), 0, grouping = true)}")
 
     val talisman = data.getAsJsonObject("kuudra_talisman")
         ?.get("type")?.takeUnless { it.isJsonNull }?.asString ?: "NONE"
@@ -179,8 +179,6 @@ private fun enchantName(key: String): String {
 }
 
 private fun check(b: Boolean): String = if (b) "§a✔" else "§c✘"
-
-private fun grouped(value: Int): String = "%,d".format(value)
 
 private fun titleCase(raw: String): String = raw.split('_', ' ')
     .filter { it.isNotBlank() }

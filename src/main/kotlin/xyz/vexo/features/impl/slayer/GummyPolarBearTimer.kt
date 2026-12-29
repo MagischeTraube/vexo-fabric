@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.slayer
 
+import xyz.vexo.utils.formatClock
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.config.impl.SliderSetting
@@ -69,10 +70,7 @@ object GummyPolarBearTimer : Module(
             return
         }
         val color = if (totalSeconds <= 60) "§c" else "§a"
-        val hours = totalSeconds / 3600
-        val time = if (hours > 0) "%d:%02d:%02d".format(hours, totalSeconds % 3600 / 60, totalSeconds % 60)
-        else "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-        hud.text = "§bGummy Polar Bear: $color$time"
+        hud.text = "§bGummy Polar Bear: $color${formatClock(totalSeconds)}"
         hud.visible = true
     }
 }

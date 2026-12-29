@@ -1,5 +1,6 @@
 package xyz.vexo.utils.chestprofit
 
+import xyz.vexo.utils.formatCompact
 import java.awt.Color
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import xyz.vexo.clickgui.clickGuiScale
@@ -81,7 +82,7 @@ class BreakdownPanel(private val breakdown: Breakdown, private val anyApiError: 
         +contentRow(
             Text("Profit", font = SmoothFont.BOLD),
             Text(
-                (if (profit > 0) "+" else "") + ChestProfitEngine.formatCoins(profit),
+                (if (profit > 0) "+" else "") + formatCompact(profit),
                 1.2f, SmoothFont.BOLD, if (profit >= 0) Theme::success else Theme::danger
             )
         )
@@ -93,7 +94,7 @@ class BreakdownPanel(private val breakdown: Breakdown, private val anyApiError: 
         val value = when {
             entry.error -> Text("No price", color = Theme::danger)
             entry.value == 0L -> Text("0", color = Theme::textMuted)
-            else -> Text(sign + ChestProfitEngine.formatCoins(entry.value), color = valueColor)
+            else -> Text(sign + formatCompact(entry.value), color = valueColor)
         }
         val label = Text(entry.label, color = { entry.color?.let(::Color) ?: Theme.textPrimary() })
         return contentRow(label, value).apply { padding = Insets(left = indent) }

@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.dungeons
 
+import xyz.vexo.utils.formatMinutesSeconds
 import java.awt.Color
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.*
@@ -388,7 +389,7 @@ object DungeonPartyFinder : Module(
         isMaster: Boolean
     ): Component {
         val pbText = floor
-            ?.let { profile.bestTime(it, isMaster)?.let { ms -> formatTime(ms) } ?: "NO PB" }
+            ?.let { profile.bestTime(it, isMaster)?.let { ms -> formatMinutesSeconds(ms) } ?: "NO PB" }
             ?: "ERROR"
 
         val base = Component.empty()
@@ -417,13 +418,6 @@ object DungeonPartyFinder : Module(
         }
 
         return base
-    }
-
-    private fun formatTime(ms: Int): String {
-        val totalSec = ms / 1000
-        val min = totalSec / 60
-        val sec = totalSec % 60
-        return "%dm%02ds".format(min, sec)
     }
 
     fun getLevelColor(level: Int): String = when {

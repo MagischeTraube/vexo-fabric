@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.kuudra
 
+import xyz.vexo.utils.formatNumber
 import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -163,9 +164,9 @@ object KuudraPartyFinderInfo : Module(
             } else {
                 val runs = stats.runs[selectedTier.name.lowercase()] ?: 0
 
-                " §8| §dRuns §f${"%,d".format(runs)}" +
+                " §8| §dRuns §f${formatNumber(runs, 0, grouping = true)}" +
                         " §8· §aC: §f${stats.cataLevel}" +
-                        " §8· §bMP §f${"%,d".format(stats.magicalPower)}" +
+                        " §8· §bMP §f${formatNumber(stats.magicalPower, 0, grouping = true)}" +
                         " §8· §7Rend ${if (stats.rendBone) "§a✔" else "§c✘"}"
             }
         }

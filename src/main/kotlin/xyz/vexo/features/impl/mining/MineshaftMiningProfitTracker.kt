@@ -1,5 +1,6 @@
 package xyz.vexo.features.impl.mining
 
+import xyz.vexo.utils.formatClock
 import kotlin.math.min
 import kotlin.math.roundToInt
 import xyz.vexo.Vexo.mc
@@ -522,18 +523,10 @@ object MineshaftMiningProfitTracker : Module(
         result += "§a§lTotal: §f${formatCoins(total)}"
         if (showPerHour) {
             val rate = if (time >= MIN_RATE_SECONDS) formatCoins(total * 3600 / time) else "-"
-            result += "§aCoins/h: §f$rate §7(${formatTime(time)}${if (stopped) ", paused" else ""})"
+            result += "§aCoins/h: §f$rate §7(${formatClock(time)}${if (stopped) ", paused" else ""})"
         }
         if (showMineshaft && mineshaftCoins != null) result += "§6§lThis Mineshaft: §f${formatCoins(mineshaftCoins)}"
         return result
-    }
-
-    /** [seconds] as "1:05:09", without the hours as "5:09". */
-    private fun formatTime(seconds: Long): String {
-        val h = seconds / 3600
-        val m = seconds % 3600 / 60
-        val sec = (seconds % 60).toString().padStart(2, '0')
-        return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$sec" else "$m:$sec"
     }
 
     private fun buildLines(): List<String> = format(

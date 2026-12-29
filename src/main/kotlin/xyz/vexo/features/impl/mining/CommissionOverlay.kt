@@ -1,6 +1,6 @@
 package xyz.vexo.features.impl.mining
 
-import java.util.Locale
+import xyz.vexo.utils.formatNumber
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.HudSetting
@@ -59,10 +59,7 @@ object CommissionOverlay : Module(
 
     private fun progressText(commission: Commission): String = when {
         commission.isDone -> "§a§lDONE"
-        commission.percent >= 50 -> "§e${formatPercent(commission.percent)}"
-        else -> "§c${formatPercent(commission.percent)}"
+        commission.percent >= 50 -> "§e${formatNumber(commission.percent, trimZeros = true)}%"
+        else -> "§c${formatNumber(commission.percent, trimZeros = true)}%"
     }
-
-    private fun formatPercent(percent: Double): String =
-        "%.1f".format(Locale.US, percent).removeSuffix(".0") + "%"
 }

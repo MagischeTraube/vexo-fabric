@@ -1,5 +1,7 @@
 package xyz.vexo.features.impl.kuudra
 
+import xyz.vexo.utils.formatNumber
+import xyz.vexo.utils.formatCompact
 import java.awt.Color
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.Slot
@@ -356,8 +358,7 @@ object KuudraProfitTracker : Module(
         if (!id.startsWith("ESSENCE_")) return ""
         val pct = essenceBonusPct(id)
         if (pct <= 0.0) return ""
-        val text = if (pct % 1.0 == 0.0) pct.toInt().toString() else "%.1f".format(pct)
-        return " §d(+$text%)"
+        return " §d(+${formatNumber(pct, trimZeros = true)}%)"
     }
 
     private const val LVL_100_KUUDRA_BONUS = 0.20
@@ -422,7 +423,7 @@ object KuudraProfitTracker : Module(
     override fun costEntry(line: String): Entry {
         KEY_RECIPES[line]?.let { recipe ->
             val parts = buildList {
-                if (recipe.coins > 0) add(Entry("${ChestProfitEngine.formatCoins(recipe.coins)} Coins", recipe.coins))
+                if (recipe.coins > 0) add(Entry("${formatCompact(recipe.coins)} Coins", recipe.coins))
                 recipe.components.forEach { (id, qty) ->
                     val price = PriceUtils.getPrice(id, priceOptions)
                     val value = qty.toLong() * price.toLong()

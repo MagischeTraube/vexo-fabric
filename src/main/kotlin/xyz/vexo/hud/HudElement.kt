@@ -1,5 +1,6 @@
 package xyz.vexo.hud
 
+import xyz.vexo.utils.formatNumber
 import java.awt.Color
 import kotlin.math.roundToInt
 import xyz.vexo.Vexo.mc
@@ -97,7 +98,7 @@ class HudElement(
             }
 
             val secondsLeft = ticksLeft / 20.0
-            text = "$originalText ${String.format("%.1f", secondsLeft)}s"
+            text = "$originalText ${formatNumber(secondsLeft)}s"
 
             ticksLeft -= 2
 

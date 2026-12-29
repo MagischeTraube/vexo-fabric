@@ -1,6 +1,6 @@
 package xyz.vexo.commands
 
-import java.util.Locale
+import xyz.vexo.utils.formatCoins
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
@@ -57,7 +57,7 @@ fun showGemPrices() {
     modMessage("§eBest way to sell gemstones §7(coins per Flawless worth of gems, hover for all prices)")
     gems.forEach { (gem, options) ->
         val best = options.first()
-        val line = Component.literal(" ${gem.color}${gem.displayName}§7: §f${best.label} §8- §6${coins(best.value)}")
+        val line = Component.literal(" ${gem.color}${gem.displayName}§7: §f${best.label} §8- §6${formatCoins(best.value)}")
             .withStyle(Style.EMPTY.withHoverEvent(HoverEvent.ShowText(Component.literal(tooltip(gem, options)))))
         mc.execute { mc.gui.hud.chat.addClientSystemMessage(line) }
     }
@@ -85,13 +85,7 @@ private fun tooltip(gem: ShaftGem, options: List<SellOption>): String = buildStr
     append("${gem.color}§l${gem.displayName} Gemstone §7(per Flawless worth)")
     options.forEachIndexed { index, option ->
         val color = if (index == 0) "§a" else "§f"
-        append("\n$color${index + 1}. ${option.label}§7: §6${coins(option.value)}")
-        if (!option.label.startsWith("NPC")) append(" §8(${coins(option.unitPrice)} each)")
+        append("\n$color${index + 1}. ${option.label}§7: §6${formatCoins(option.value)}")
+        if (!option.label.startsWith("NPC")) append(" §8(${formatCoins(option.unitPrice)} each)")
     }
-}
-
-private fun coins(value: Double): String = when {
-    value >= 1_000_000 -> String.format(Locale.US, "%.2fM", value / 1_000_000)
-    value >= 1_000 -> String.format(Locale.US, "%.1fk", value / 1_000)
-    else -> String.format(Locale.US, "%.0f", value)
 }

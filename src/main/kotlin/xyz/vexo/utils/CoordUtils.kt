@@ -34,9 +34,7 @@ fun getAllPlayerCoordsFormat(): Map<String, String> {
     val allCoords = getAllPlayerCoords()
 
     for ((name, pos) in allCoords) {
-        val formatted = String.format(
-            "X: %.1f, Y: %.1f, Z: %.1f", pos.x, pos.y, pos.z
-        )
+        val formatted = "X: ${formatNumber(pos.x)}, Y: ${formatNumber(pos.y)}, Z: ${formatNumber(pos.z)}"
         formattedCoords[name] = formatted
     }
 

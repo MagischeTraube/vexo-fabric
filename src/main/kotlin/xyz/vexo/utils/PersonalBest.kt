@@ -30,13 +30,13 @@ class PersonalBest(name: String) : Setting<MutableMap<String, Float>>(name, valu
      */
     fun time(name: String, time: Float, message: String, sendMessage: Boolean = true) {
         val oldPB = value[name]
-        val timeText = "%.2f".format(time)
+        val timeText = formatNumber(time, 2)
 
         val suffix = if (oldPB == null || time < oldPB) {
             set(name, time)
             if (oldPB == null) "§7(§d§lNew PB§r§7)"
-            else "§7(§d§lNew PB§r§7) Old PB was §8${"%.2f".format(oldPB)}"
-        } else "§8(§7${"%.2f".format(oldPB)}§8)"
+            else "§7(§d§lNew PB§r§7) Old PB was §8${formatNumber(oldPB, 2)}"
+        } else "§8(§7${formatNumber(oldPB, 2)}§8)"
 
         if (sendMessage) modMessage("$message${timeText}s§7! $suffix")
     }
@@ -87,7 +87,7 @@ class PersonalBestTimeSetting(
     private val key: String,
 ) : StringSetting(name, description) {
 
-    override fun getCurrentValue(): String = pb.get(key)?.let { formatTime((it * 1000).toLong()) } ?: ""
+    override fun getCurrentValue(): String = pb.get(key)?.let { formatTime((it * 1000).toLong(), 2) } ?: ""
 
     /** Saves valid times right away; invalid input is ignored so the field falls back to the stored PB. */
     override fun updateValue(newValue: String) {

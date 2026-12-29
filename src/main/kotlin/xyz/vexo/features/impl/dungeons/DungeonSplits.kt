@@ -195,8 +195,8 @@ object DungeonSplits : SplitsModule(
         val reached = SplitsManager.score300Time()
         return listOf(Line(summaryLabel("§a300 Score", p), columns.map { column ->
             when (column) {
-                Column.TIME -> reached?.let { Cell(formatTime(it.time), p.time) } ?: mutedCell(p)
-                Column.TICK_TIME -> reached?.let { Cell(formatTime(it.ticks * 50), p.tick) } ?: mutedCell(p)
+                Column.TIME -> reached?.let { Cell(formatTime(it.time, 2), p.time) } ?: mutedCell(p)
+                Column.TICK_TIME -> reached?.let { Cell(formatTime(it.ticks * 50, 2), p.tick) } ?: mutedCell(p)
                 Column.LAG_LOST -> reached?.let { lagCell((it.time - it.ticks * 50).coerceAtLeast(0), p) } ?: mutedCell(p)
                 else -> emptyCell()
             }

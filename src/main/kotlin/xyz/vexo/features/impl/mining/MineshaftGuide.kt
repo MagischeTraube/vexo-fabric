@@ -1,6 +1,7 @@
 package xyz.vexo.features.impl.mining
 
-import java.util.Locale
+import xyz.vexo.utils.formatNumber
+import xyz.vexo.utils.formatClock
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
@@ -401,7 +402,7 @@ object MineshaftGuide : Module(
             if (showFossilProfit) {
                 val left = FossilData.presentCount * FOSSIL_ESSENCE_PER_BLOCK
                 val price = GemstonePrices.sellPrice(FOSSIL_ESSENCE_ID, pricing)
-                line += if (price > 0) " §7(§f${coins(left * price)}§7)"
+                line += if (price > 0) " §7(§f${formatCoins(left * price)}§7)"
                 else " §7(~§f${left.toInt()}§7 Essence)"
             }
             result += line
@@ -423,7 +424,7 @@ object MineshaftGuide : Module(
         if (showScrap) {
             val factor = (model?.scrapFactor ?: 1.0) * (if (mayhemBuff == MayhemBuff.SCRAP_CHANCE) SCRAP_MAYHEM_BUFF else 1.0)
             val next = MineshaftUtils.nextScrapChanceDenominator() / factor
-            result += "§eScrap: §f${MineshaftUtils.scrapCount} §7(next 1/${"%,.0f".format(Locale.US, next)})"
+            result += "§eScrap: §f${MineshaftUtils.scrapCount} §7(next 1/${formatNumber(next, 0, grouping = true)})"
         }
 
         if (showKills) {
@@ -436,7 +437,7 @@ object MineshaftGuide : Module(
             val active = LanternTracker.active?.takeIf { LanternTracker.isActive }
             result += if (active != null) {
                 val seconds = LanternTracker.remaining.inWholeSeconds
-                "${active.displayName} §e${seconds / 60}:${"%02d".format(seconds % 60)}"
+                "${active.displayName} §e${formatClock(seconds, showHours = false)}"
             } else "§cLantern: inactive"
         }
         return result
@@ -460,7 +461,7 @@ object MineshaftGuide : Module(
             val gain = model.gain(layout, MineshaftUtils.corpseCount(CorpseType.LAPIS))
             val mine = gain > 0
             val verdict = if (mine) "§a§lMINE" else "§c§lLEAVE"
-            val perHour = if (showLoopRate) " §7(loop §f${coins(model.loopRate * SECONDS_PER_HOUR)}§7/h)" else ""
+            val perHour = if (showLoopRate) " §7(loop §f${formatCoins(model.loopRate * SECONDS_PER_HOUR)}§7/h)" else ""
             listOf("$verdict §7${signed(gain)} vs loop$perHour") +
                 (if (showKeyCorpses) keyCorpseLine(mine, pristinePerCorpse) else emptyList())
         }
@@ -498,9 +499,7 @@ object MineshaftGuide : Module(
         CorpseType.VANGUARD -> "§b"
     }
 
-    private fun coins(value: Double): String = formatCoins(value)
-
-    private fun signed(value: Double) = (if (value >= 0) "+" else "") + coins(value)
+    private fun signed(value: Double) = (if (value >= 0) "+" else "") + formatCoins(value)
 
     private fun previewLines(): List<String> = buildList {
         if (showDecision) add("§a§lMINE §7+1.25M vs loop" + if (showLoopRate) " §7(loop §f68.5M§7/h)" else "")
