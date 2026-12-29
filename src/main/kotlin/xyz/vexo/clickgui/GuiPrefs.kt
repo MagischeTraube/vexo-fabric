@@ -40,6 +40,9 @@ object GuiPrefs: Loadable {
             field = value.coerceIn(1, 5)
         }
 
+    /** The HUD editor snaps to a uniform grid instead of to edges and other HUDs. */
+    var hudGrid: Boolean = false
+
     val favorites: MutableSet<String> = linkedSetOf()
 
     fun isFavorite(name: String): Boolean = name in favorites
@@ -83,6 +86,7 @@ object GuiPrefs: Loadable {
             root.get("glow")?.let { glow = it.asBoolean }
             root.get("tooltips")?.let { tooltips = it.asBoolean }
             root.get("highlightRows")?.let { highlightRows = it.asBoolean }
+            root.get("hudGrid")?.let { hudGrid = it.asBoolean }
             root.get("scale")?.let { scale = it.asInt }
             root.get("featureScale")?.let { featureScale = it.asInt }
             root.getAsJsonObject("accent")?.let { c ->
@@ -107,6 +111,7 @@ object GuiPrefs: Loadable {
             root.addProperty("glow", glow)
             root.addProperty("tooltips", tooltips)
             root.addProperty("highlightRows", highlightRows)
+            root.addProperty("hudGrid", hudGrid)
             root.addProperty("scale", scale)
             root.addProperty("featureScale", featureScale)
             JsonObject().apply {

@@ -27,11 +27,6 @@ class HudSetting(
         HudManager.registerHud(this)
     }
 
-    fun setPos(x: Int, y: Int) {
-        getCurrentValue().x = x
-        getCurrentValue().y = y
-    }
-
     fun setScale(scale: Float) {
         getCurrentValue().scale = scale
     }
@@ -54,8 +49,14 @@ class HudSetting(
 
     override fun toJson(): JsonObject {
         return JsonObject().apply {
-            addProperty("x", getCurrentValue().x)
-            addProperty("y", getCurrentValue().y)
+            val pixelPosition = getCurrentValue().pixelPosition
+            if (pixelPosition != null) {
+                addProperty("x", pixelPosition.first)
+                addProperty("y", pixelPosition.second)
+            } else {
+                addProperty("relativeX", getCurrentValue().relativeX)
+                addProperty("relativeY", getCurrentValue().relativeY)
+            }
             addProperty("text", getCurrentValue().text)
             addProperty("visible", getCurrentValue().visible)
             addProperty("scale", getCurrentValue().scale)
@@ -65,8 +66,11 @@ class HudSetting(
     override fun fromJson(json: JsonElement) {
         if (json.isJsonObject) {
             val obj = json.asJsonObject
-            getCurrentValue().x = obj.get("x")?.asInt ?: getCurrentValue().x
-            getCurrentValue().y = obj.get("y")?.asInt ?: getCurrentValue().y
+            getCurrentValue().relativeX = obj.get("relativeX")?.asFloat ?: getCurrentValue().relativeX
+            getCurrentValue().relativeY = obj.get("relativeY")?.asFloat ?: getCurrentValue().relativeY
+            if (obj.has("x") && obj.has("y")) {
+                getCurrentValue().pixelPosition = obj.get("x").asInt to obj.get("y").asInt
+            }
             getCurrentValue().text = obj.get("text")?.asString ?: getCurrentValue().text
             getCurrentValue().visible = obj.get("visible")?.asBoolean ?: getCurrentValue().visible
             getCurrentValue().scale = obj.get("scale")?.asFloat ?: getCurrentValue().scale

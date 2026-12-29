@@ -87,6 +87,13 @@ object HudManager {
         }
     }
 
+    /** The feature a HUD belongs to, followed by the HUD's own name if the feature has several. */
+    fun displayName(hudSetting: HudSetting): String {
+        val module = moduleByHud[hudSetting] ?: return hudSetting.name
+        val hasSeveralHuds = module.settings.count { it is HudSetting } > 1
+        return if (hasSeveralHuds) "${module.name}: ${hudSetting.name.removePrefix("Move ")}" else module.name
+    }
+
     /**
      * Gets all registered HUDs
      */
