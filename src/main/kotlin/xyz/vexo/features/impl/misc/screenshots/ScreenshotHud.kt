@@ -92,9 +92,9 @@ object ScreenshotHud {
             }
 
             ScreenMouseEvents.allowMouseDrag(screen).register { _, event, _, _ ->
-                if (!ScreenshotActions.displayScreenshotHud) return@register false
+                if (!ScreenshotActions.displayScreenshotHud) return@register true
                 ScreenshotInputHandler.handleMouseDrag(event.x, event.y)
-                true
+                false
             }
 
             ScreenMouseEvents.afterMouseRelease(screen).register { _, _, _ ->
