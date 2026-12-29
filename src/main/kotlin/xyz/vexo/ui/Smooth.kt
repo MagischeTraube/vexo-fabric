@@ -23,11 +23,19 @@ class SmoothFloat(initial: Float? = null, private val target: () -> Float) {
     }
 }
 
-class SmoothColor(target: () -> Color) {
-    private val red = SmoothFloat { target().red.toFloat() }
-    private val green = SmoothFloat { target().green.toFloat() }
-    private val blue = SmoothFloat { target().blue.toFloat() }
+/** Fades the channels weighted by alpha, so a faint white does not flash grey on the way to a solid color. */
+class SmoothColor(private val target: () -> Color) {
+    private val red = SmoothFloat { target().run { red * alpha / 255f } }
+    private val green = SmoothFloat { target().run { green * alpha / 255f } }
+    private val blue = SmoothFloat { target().run { blue * alpha / 255f } }
     private val alpha = SmoothFloat { target().alpha.toFloat() }
 
-    fun get() = Color(red.get().roundToInt(), green.get().roundToInt(), blue.get().roundToInt(), alpha.get().roundToInt())
+    fun get(): Color {
+        val weighted = listOf(red.get(), green.get(), blue.get())
+        val opacity = alpha.get()
+        if (opacity < 0.5f) return target().run { Color(red, green, blue, 0) }
+
+        val (r, g, b) = weighted.map { (it * 255f / opacity).roundToInt().coerceIn(0, 255) }
+        return Color(r, g, b, opacity.roundToInt().coerceIn(0, 255))
+    }
 }

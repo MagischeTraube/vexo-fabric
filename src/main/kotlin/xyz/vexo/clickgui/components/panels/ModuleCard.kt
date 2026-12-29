@@ -1,6 +1,7 @@
 package xyz.vexo.clickgui.components.panels
 
 import com.mojang.blaze3d.platform.InputConstants
+import xyz.vexo.clickgui.GuiPrefs
 import xyz.vexo.clickgui.components.ToggleSwitch
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.config.ConfigManager
@@ -20,13 +21,14 @@ class ModuleCard(
     private val onOpenSettings: () -> Unit
 ) : Element(Direction.ROW) {
 
+    private var shownHighlightMode: Boolean? = null
+
     init {
         width = Size.Fill
         height = 30.units
         padding = Insets(left = 12f, right = 6f)
         gap = 4f
         tooltip = module.description
-        background(4) { if (hovered) Theme.moduleRowHover() else Theme.moduleRow() }
 
         val hasSettings = ConfigManager.getSettingsFromModule(module).any { it.visible }
         onClick = { button ->
@@ -38,8 +40,25 @@ class ModuleCard(
 
         +createName()
         +FavoriteStar(module)
-        +ToggleSwitch(module::enabled)
+        +ToggleSwitch(module::enabled).apply { visible = { !GuiPrefs.highlightRows } }
         +createArrow(hasSettings)
+    }
+
+    override fun layoutChildren(left: Float, top: Float, width: Float, height: Float) {
+        if (shownHighlightMode != GuiPrefs.highlightRows) applyBackground()
+        super.layoutChildren(left, top, width, height)
+    }
+
+    /** A new background starts at its color, so only toggling the module fades and switching the mode does not. */
+    private fun applyBackground() {
+        shownHighlightMode = GuiPrefs.highlightRows
+        background(4) {
+            when {
+                GuiPrefs.highlightRows && module.enabled -> Theme.cardActive()
+                hovered -> Theme.moduleRowHover()
+                else -> Theme.moduleRow()
+            }
+        }
     }
 
     private fun createName() = row {

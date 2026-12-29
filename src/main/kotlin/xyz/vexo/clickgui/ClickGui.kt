@@ -70,6 +70,7 @@ class ClickGui : UiScreen("Vexo") {
     override fun removed() {
         super.removed()
         ConfigManager.save()
+        GuiPrefs.save()
     }
 
     private companion object {

@@ -40,6 +40,7 @@ class GuiSettingsOverlay(private val onClose: (GuiSettingsOverlay) -> Unit) : El
             +toggleRow("Glass / Transparency", GuiPrefs::blurGlass)
             +toggleRow("Glow", GuiPrefs::glow)
             +toggleRow("Tooltips", GuiPrefs::tooltips)
+            +toggleRow("Highlight Enabled Rows", GuiPrefs::highlightRows)
             +sizeRow("GUI Size", GuiPrefs::scale)
             +sizeRow("Feature Size", GuiPrefs::featureScale)
             +optionRow("Accent color", stack {

@@ -66,7 +66,7 @@ fun navButton(label: String, isSelected: () -> Boolean, onClick: () -> Unit): El
         }
     }
     this.onClick = { onClick() }
-    +Text(label, color = { if (isSelected()) Theme.accentText() else Theme.textPrimary() })
+    +Text(label)
 }
 
 fun accentButton(label: String, onClick: () -> Unit): Element = stack {

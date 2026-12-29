@@ -17,6 +17,8 @@ object GuiPrefs: Loadable {
     var glow: Boolean = true
     var tooltips: Boolean = true
 
+    var highlightRows: Boolean = false
+
     /**
      * Accent / brand color used across the GUI.
      * Defaults to the Vexo indigo.
@@ -80,6 +82,7 @@ object GuiPrefs: Loadable {
             root.get("blurGlass")?.let { blurGlass = it.asBoolean }
             root.get("glow")?.let { glow = it.asBoolean }
             root.get("tooltips")?.let { tooltips = it.asBoolean }
+            root.get("highlightRows")?.let { highlightRows = it.asBoolean }
             root.get("scale")?.let { scale = it.asInt }
             root.get("featureScale")?.let { featureScale = it.asInt }
             root.getAsJsonObject("accent")?.let { c ->
@@ -103,6 +106,7 @@ object GuiPrefs: Loadable {
             root.addProperty("blurGlass", blurGlass)
             root.addProperty("glow", glow)
             root.addProperty("tooltips", tooltips)
+            root.addProperty("highlightRows", highlightRows)
             root.addProperty("scale", scale)
             root.addProperty("featureScale", featureScale)
             JsonObject().apply {
