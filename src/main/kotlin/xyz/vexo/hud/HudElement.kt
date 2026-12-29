@@ -3,6 +3,7 @@ package xyz.vexo.hud
 import java.awt.Color
 import kotlin.math.roundToInt
 import xyz.vexo.Vexo.mc
+import xyz.vexo.utils.renderedWidth
 import xyz.vexo.utils.runAfterClientTicks
 import xyz.vexo.utils.runAfterServerTicks
 
@@ -42,7 +43,7 @@ class HudElement(
             PreviewSegment(content, 0, line * LINE_HEIGHT, Color.WHITE.rgb)
         }
 
-    val width: Float get() = (segments.maxOfOrNull { it.x + mc.font.width(it.text) } ?: 0) * scale
+    val width: Float get() = (segments.maxOfOrNull { it.x + renderedWidth(it.text) } ?: 0) * scale
     val height: Float get() = (segments.maxOfOrNull { it.y + LINE_HEIGHT } ?: 0) * scale
 
     fun moveTo(pixelX: Float, pixelY: Float) {

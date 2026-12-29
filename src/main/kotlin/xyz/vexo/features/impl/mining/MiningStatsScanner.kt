@@ -41,6 +41,7 @@ import xyz.vexo.utils.removeFormatting
 import xyz.vexo.utils.renderSidePanel
 import xyz.vexo.utils.renderSlotHighlights
 import xyz.vexo.utils.renderString
+import xyz.vexo.utils.renderedWidth
 
 /**
  * Guided scan started with `/vexo miningstats`. It only tells the user which menu to open and which
@@ -214,7 +215,7 @@ object MiningStatsScanner {
         val y = mc.window.guiScaledHeight / 4f
 
         (listOf(title) + instruction.lines().map { "§e$it" }).forEachIndexed { i, line ->
-            renderString(event.context, line, centerX - mc.font.width(line) / 2f, y + i * 12, 1f)
+            renderString(event.context, line, centerX - renderedWidth(line) / 2f, y + i * 12, 1f)
         }
     }
 

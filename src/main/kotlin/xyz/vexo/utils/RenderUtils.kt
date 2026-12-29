@@ -32,6 +32,9 @@ enum class PanelSide(override val displayName: String) : SelectorOption {
     AUTO("Auto")
 }
 
+// Other mods can strip formatting codes in Font.width(String), but not in the sequence that is drawn.
+fun renderedWidth(text: String): Int = mc.font.width(Component.literal(text).visualOrderText)
+
 /**
  * Renders a string with transformation support
  *
@@ -263,7 +266,7 @@ fun HudRenderEvent.renderWorldText(
     yOffset: Float = 0f
 ) {
     val (sx, sy) = worldToScreen(pos) ?: return
-    renderString(context, text, sx - mc.font.width(text) * scale / 2f, sy + yOffset, scale, color)
+    renderString(context, text, sx - renderedWidth(text) * scale / 2f, sy + yOffset, scale, color)
 }
 
 /**
