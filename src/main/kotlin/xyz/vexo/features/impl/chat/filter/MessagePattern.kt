@@ -1,6 +1,9 @@
 package xyz.vexo.features.impl.chat.filter
 
 class MessagePattern(val text: String) {
+    /** False for patterns such as `*` that would catch nearly every message. */
+    val hasFixedText = text.replace(tokenRegex, "").isNotBlank()
+
     private val placeholderNames = mutableListOf<String>()
     private val regex: Regex = buildRegex()
 

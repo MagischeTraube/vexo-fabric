@@ -7,7 +7,7 @@ import xyz.vexo.clickgui.ClickGui
 import xyz.vexo.features.impl.mining.MineshaftMiningProfitTracker
 import xyz.vexo.features.impl.mining.MiningStatsScanner
 import xyz.vexo.utils.MayorTracker
-import xyz.vexo.features.impl.chat.filter.CustomFilterRules
+import xyz.vexo.features.impl.chat.rules.CustomFilterRules
 import xyz.vexo.features.impl.misc.reminders.ReminderCommands
 import xyz.vexo.utils.runAfterClientTicks
 import xyz.vexo.hud.MoveActiveHudsGui
@@ -41,7 +41,7 @@ val VexoCommand = Commodore("vexo") {
     }
 
     literal("filter") {
-        runs { CustomFilterRules.printList() }
+        runs { runAfterClientTicks(1) { CustomFilterRules.openGui() } }
         literal("hide").runs { pattern: GreedyString -> CustomFilterRules.addHide(pattern.string) }
         literal("replace").runs { rule: GreedyString -> CustomFilterRules.addReplace(rule.string) }
         literal("remove").runs { number: Int -> CustomFilterRules.remove(number) }

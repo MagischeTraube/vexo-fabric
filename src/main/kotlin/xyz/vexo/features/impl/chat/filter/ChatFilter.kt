@@ -2,12 +2,16 @@ package xyz.vexo.features.impl.chat.filter
 
 import net.minecraft.network.chat.Component
 import xyz.vexo.Vexo.mc
+import xyz.vexo.config.impl.ButtonSetting
 import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.config.impl.StringSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.ChatMessageCancelEvent
 import xyz.vexo.features.Module
+import xyz.vexo.features.impl.chat.rules.BuiltInRules
+import xyz.vexo.features.impl.chat.rules.CustomFilterRules
+import xyz.vexo.features.impl.chat.rules.FilterRulesGui
 import xyz.vexo.utils.Location
 import xyz.vexo.utils.LocationUtils
 import xyz.vexo.utils.modClickableMessage
@@ -35,6 +39,10 @@ object ChatFilter : Module(
         SHOW("Show"),
         HIDE("Hide"),
         COMPACT("Compact")
+    }
+
+    private val editRules by ButtonSetting("Edit Chat Filter Rules", "Switch off or change single messages") {
+        mc.gui.setScreen(FilterRulesGui(mc.gui.screen(), builtInTab = true))
     }
 
     private fun hideable(name: String, default: HideMode, description: String = "") =
@@ -101,6 +109,7 @@ object ChatFilter : Module(
     @EventHandler
     fun onChat(event: ChatMessageCancelEvent) {
         val message = event.unformattedMessage
+        if (CustomFilterRules.handles(message)) return
         val consumed = handleHoppity(message) ||
             compact(message) ||
             isHidden(message) ||
@@ -143,7 +152,7 @@ object ChatFilter : Module(
         addAll(hiddenWhenCompactable(torrhus, listOf(Patterns.hive), noise = Patterns.torrhusNoise))
         addAll(hiddenWhenCompactable(hoppity, listOf(Patterns.hoppityFind, Patterns.hoppityDuplicate)))
         addAll(hiddenWhenCompactable(stash, listOf(Patterns.stash), noise = Patterns.stashNoise))
-    }
+    }.filterNot(BuiltInRules::isOff)
 
     private fun areRareDropsHidden(): Boolean = when (rareDrops) {
         RareDropMode.SHOW -> false

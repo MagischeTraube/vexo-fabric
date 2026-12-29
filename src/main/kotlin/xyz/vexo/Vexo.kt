@@ -22,6 +22,7 @@ import xyz.vexo.config.ConfigManager
 import xyz.vexo.features.ModuleManager
 import xyz.vexo.features.impl.chat.*
 import xyz.vexo.features.impl.chat.filter.ChatFilter
+import xyz.vexo.features.impl.chat.rules.CustomFilterRules
 import xyz.vexo.features.impl.dungeons.*
 import xyz.vexo.features.impl.kuudra.*
 import xyz.vexo.features.impl.misc.*
@@ -102,7 +103,7 @@ object Vexo : ClientModInitializer {
 			TimeChanger,
 
 			// chat
-			ChatFilter, ChatCopy, ChatStacking, ContinuousChatLog, MoreChatHistory, ChatScroll
+			ChatFilter, CustomFilterRules, ChatCopy, ChatStacking, ContinuousChatLog, MoreChatHistory, ChatScroll
 		).forEach { ModuleManager.register(it) }
 
 		RequestUtils.sendUsageData()

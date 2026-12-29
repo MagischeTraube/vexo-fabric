@@ -99,6 +99,8 @@ object ChatStacking : Module(
     private val separatorRegex = Regex("""^[-=_▬━─▃▀▄\s]+$""")
     private val stackSuffixRegex = Regex(""" (?:\(x\d+\)|\[x\d+]|x\d+)$""")
 
+    fun withoutStackCounter(message: String) = message.trim().replace(stackSuffixRegex, "")
+
     init {
         ClientLifecycleEvents.CLIENT_STARTED.register { load() }
         ClientLifecycleEvents.CLIENT_STOPPING.register { save() }

@@ -17,7 +17,7 @@ import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.SelectorOption
 import xyz.vexo.config.impl.SelectorSetting
 import xyz.vexo.features.Module
-import xyz.vexo.features.impl.chat.filter.CustomFilterRules
+import xyz.vexo.features.impl.chat.rules.CustomFilterRules
 import xyz.vexo.mixin.ChatComponentAccessor
 import xyz.vexo.utils.modMessage
 import xyz.vexo.utils.removeFormatting
@@ -71,12 +71,17 @@ object ChatCopy : Module(
 
     private class Option(val label: String, val run: (GuiMessage) -> Unit)
 
-    private val options = listOf(
+    private val copyOptions = listOf(
         Option("Copy") { copy(it, withTime = false, formatted = false) },
         Option("Copy (Formatted)") { copy(it, withTime = false, formatted = true) },
         Option("Copy with Time") { copy(it, withTime = true, formatted = false) },
-        Option("Hide Similar Messages") { CustomFilterRules.hideSimilar(it.content().string.removeFormatting()) },
     )
+
+    private val hideOption = Option("Hide Similar Messages") {
+        CustomFilterRules.hideSimilar(it.content().string.removeFormatting())
+    }
+
+    private val options get() = if (CustomFilterRules.enabled) copyOptions + hideOption else copyOptions
 
     private const val ROW_HEIGHT = 14
     private const val PADDING = 6

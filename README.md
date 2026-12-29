@@ -77,6 +77,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | Feature | Description |
 |---|---|
 | **Chat Filter** | Per category: show, hide or compact spammy messages (dungeon spam, Loot Share, Hoppity, Autopet, …) with editable compact formats |
+| **Custom Filter Rules** | Hide or replace messages with your own rules, edited in their own GUI (`/vexo filter`) |
 | **Chat Stacking** | Stacks repeated messages into a single line with an optional counter |
 | **Chat Copy** | Right-click a chat message to copy it, with or without timestamp and color codes |
 | **Chat Scroll** | Scroll through chat without opening it and keep your scroll position when new messages arrive |
