@@ -331,6 +331,49 @@ fun LevelRenderContext.drawBoxOutline(box: AABB, color: Color, alpha: Int = 255,
     drawShapeOutline(Shapes.create(box.inflate(0.002)), color, alpha, width)
 
 /**
+ * Draws a filled AABB using the world render context, hidden behind blocks
+ *
+ * @param box The AABB in world space
+ * @param color The fill color
+ * @param alpha The alpha value (0-255)
+ */
+fun LevelRenderContext.drawFilledBox(box: AABB, color: Color, alpha: Int) {
+    if (alpha <= 0) return
+
+    val poseStack = poseStack()
+    val cam = levelState().cameraRenderState.pos
+    val visibleBox = box.inflate(0.01).move(-cam.x, -cam.y, -cam.z)
+    val argb = ARGB.color(alpha, color.rgb)
+
+    submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads()) { pose, buffer ->
+        buffer.boxFaces(pose, visibleBox, argb)
+    }
+}
+
+private fun VertexConsumer.boxFaces(pose: PoseStack.Pose, box: AABB, argb: Int) {
+    val x0 = box.minX.toFloat()
+    val y0 = box.minY.toFloat()
+    val z0 = box.minZ.toFloat()
+    val x1 = box.maxX.toFloat()
+    val y1 = box.maxY.toFloat()
+    val z1 = box.maxZ.toFloat()
+
+    fun vertex(x: Float, y: Float, z: Float) {
+        addVertex(pose, x, y, z).setColor(argb)
+    }
+
+    for (y in floatArrayOf(y0, y1)) {
+        vertex(x0, y, z0); vertex(x0, y, z1); vertex(x1, y, z1); vertex(x1, y, z0)
+    }
+    for (z in floatArrayOf(z0, z1)) {
+        vertex(x0, y0, z); vertex(x0, y1, z); vertex(x1, y1, z); vertex(x1, y0, z)
+    }
+    for (x in floatArrayOf(x0, x1)) {
+        vertex(x, y0, z0); vertex(x, y1, z0); vertex(x, y1, z1); vertex(x, y0, z1)
+    }
+}
+
+/**
  * Draws a horizontal circle outline (flat on the XZ plane)
  *
  * @param center The center of the circle in world space

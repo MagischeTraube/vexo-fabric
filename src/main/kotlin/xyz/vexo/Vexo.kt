@@ -77,7 +77,7 @@ object Vexo : ClientModInitializer {
 		}
 
 		arrayOf(
-			ConsumableTracker, DungeonScore, DungeonUtils, FossilData, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
+			CommissionUtils, ConsumableTracker, DungeonScore, DungeonUtils, DwarvenEventTracker, FossilData, LanternTracker, LocationUtils, MineshaftUtils, MiningUtils,
 			PartyUtils, RewarpCommandQueue, SplitsManager, TyfrTrigger
 		).forEach { EventBus.subscribe(it) }
 
@@ -91,8 +91,8 @@ object Vexo : ClientModInitializer {
 			KuudraSplits, SoloDetector,
 
 			// mining
-			DrillFuelAlert, FossilHighlight, LanternAlert, LoadoutSwapReminder, MineshaftGuide,
-			MineshaftMiningProfitTracker, MiningConsumableTimer,
+			CommissionHighlight, CommissionOverlay, CommissionWaypoints, DrillFuelAlert, FossilHighlight, LanternAlert, LoadoutSwapReminder, MineshaftGuide,
+			MineshaftMiningProfitTracker, MiningConsumableTimer, TitaniumHighlight,
 
 			// slayer
 			GummyPolarBearTimer, SlayerHelper,

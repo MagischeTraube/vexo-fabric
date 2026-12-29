@@ -57,6 +57,10 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 
 | Feature | Description |
 |---|---|
+| **Commission Overlay** | HUD with your active commissions and their progress. Needs the Commissions widget in the tab list |
+| **Commission Highlight** | Highlights completed commissions in the Commissions menu |
+| **Commission Waypoints** | Waypoints to the areas of your Dwarven Mines commissions, to the last Fallen Star (Star Sentries) and the Raffle of the lobby, and to an Emissary once one is completed |
+| **Titanium Highlight** | Highlights nearby Titanium (outline, filled or both) while you have a Titanium commission |
 | **Mineshaft Guide** | HUD for Glacite Mineshafts: mine or leave, fossil, corpses, scrap chance, mob kills and lantern. Needs a `/vexo miningstats` scan |
 | **Mineshaft Mining Profit Tracker** | HUD with your profit from gemstones, scrap, tungsten, umber and corpses, per session and per Mineshaft, plus Coins/h over your active mining time. Needs the items to go into your sacks |
 | **Fossil Highlight** | Highlights the fossil blocks in a Mineshaft in a color of your choice |

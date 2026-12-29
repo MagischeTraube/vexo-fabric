@@ -14,6 +14,22 @@ object TablistUtils {
             ?.map(::entryText)
             ?: emptyList()
 
+    /**
+     * Returns the entries in the order the tablist shows them, so widget lines follow their header.
+     *
+     * @return The sorted entries.
+     */
+    fun getSortedEntries(): List<String> =
+        mc.connection?.getListedOnlinePlayers()
+            ?.sortedWith(displayOrder)
+            ?.map(::entryText)
+            ?: emptyList()
+
+    private val displayOrder: Comparator<PlayerInfo> =
+        compareByDescending<PlayerInfo> { it.tabListOrder }
+            .thenBy { it.team?.name.orEmpty() }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.profile.name }
+
     private fun entryText(info: PlayerInfo): String =
         info.tabListDisplayName?.string?.removeFormatting() ?: info.profile.name
 
