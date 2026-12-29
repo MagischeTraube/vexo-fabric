@@ -24,6 +24,8 @@ object Reminders : Module(
     const val UBIKS_CUBE_SECONDS = 2 * 60 * 60L
     private const val PUZZLER_SECONDS = 24 * 60 * 60L
     private const val COOKIE_SECONDS = 4 * 24 * 60 * 60L
+    private const val HIKER_HUNGRY_SECONDS = 12 * 60 * 60L
+    private const val HIKER_LEAVES_SECONDS = 48 * 60 * 60L
     private const val MAX_GOD_POTION_SECONDS = 192 * 60 * 60L
 
     private const val CHECK_INTERVAL_TICKS = 20
@@ -36,6 +38,8 @@ object Reminders : Module(
     private val pestRegex = Regex("""^(?:GROSS|EWW|YUCK)! .*Pests? (?:has|have) (?:appeared|spawned) in Plot""")
     private val ubikRegex = Regex("""^SPLIT! You need to wait (.+) before you can play again""")
     private val godPotionRegex = Regex("""^(?:SIP|GULP|SLURP|CHUGALUG)! The God Potion grants you powers for (.+)!""")
+    private const val HIKER_FED = "[NPC] Hungry Hiker: This should fill me up"
+    private const val HIKER_RESCUED = "[NPC] Hungry Hiker: I think I see Jake"
     private const val EFFECTS_CLEARED = "You cleared all of your active effects!"
 
     private val customButton = ButtonSetting("Custom Reminders", "Lists your reminders and how to add one", "List") {
@@ -50,6 +54,13 @@ object Reminders : Module(
         "Ubik's Cube",
         "Remind when you can play Split or Steal again. Start it with /vexo reminder ubik or by trying to play on cooldown"
     )
+
+    private val hungryHiker by BooleanSetting(
+        "Hungry Hiker", "Remind 12h after you fed the Hungry Hiker, and before he leaves 48h after it"
+    )
+    private val hikerWarning by SliderSetting(
+        "Hungry Hiker Warning (h)", "Hours before he leaves to warn you. 0 = only when he left", 12.0, 0.0, 36.0, 1.0
+    ).dependsOn { hungryHiker }
 
     private val pestCooldown by BooleanSetting("Pest Cooldown", "Remind when pests can spawn again")
     private val pestSeconds by SliderSetting(
@@ -77,6 +88,7 @@ object Reminders : Module(
     private var lastGodPotionCheck = 0L
     private var cookieWarned = false
     private var godPotionWarned = false
+    private var hikerWarned = false
 
     override fun onDisable() {
         super.onDisable()
@@ -106,6 +118,8 @@ object Reminders : Module(
             puzzlerRegex.containsMatchIn(message) -> startTimer(TimerPreset.PUZZLER, PUZZLER_SECONDS)
             pestRegex.containsMatchIn(message) -> startTimer(TimerPreset.PEST_COOLDOWN, pestSeconds.toLong())
             cookieRegex.containsMatchIn(message) -> extendCookie()
+            message.startsWith(HIKER_FED) -> startHikerTimers()
+            message.startsWith(HIKER_RESCUED) -> stopHikerTimers()
             message == EFFECTS_CLEARED -> data.godPotionSeconds = 0
             else -> {
                 ubikRegex.find(message)?.let { match ->
@@ -116,6 +130,17 @@ object Reminders : Module(
                 }
             }
         }
+    }
+
+    private fun startHikerTimers() {
+        startTimer(TimerPreset.HIKER_HUNGRY, HIKER_HUNGRY_SECONDS)
+        startTimer(TimerPreset.HIKER_LEAVES, HIKER_LEAVES_SECONDS)
+        hikerWarned = false
+    }
+
+    private fun stopHikerTimers() {
+        data.presetDueAt -= setOf(TimerPreset.HIKER_HUNGRY, TimerPreset.HIKER_LEAVES)
+        ReminderStore.save()
     }
 
     private fun extendCookie() {
@@ -139,7 +164,7 @@ object Reminders : Module(
 
         val alerts = dailyAlerts() + timerAlerts() + customAlerts()
         if (alerts.isNotEmpty()) ReminderStore.save()
-        show(alerts + listOfNotNull(cookieWarningAlert(), godPotionAlert()))
+        show(alerts + listOfNotNull(cookieWarningAlert(), hikerWarningAlert(), godPotionAlert()))
     }
 
     private fun dailyAlerts(): List<Alert> = DailyPreset.entries.mapNotNull { preset ->
@@ -154,6 +179,7 @@ object Reminders : Module(
         val finished = data.presetDueAt.filterValues { it <= now }
         data.presetDueAt -= finished.keys
         return finished
+            .filterKeys { it != TimerPreset.HIKER_HUNGRY || TimerPreset.HIKER_LEAVES !in finished }
             .filter { (preset, dueAt) -> isEnabled(preset) && (preset.alertWhenLate || now - dueAt < LATE_AFTER_MS) }
             .map { (preset, _) -> Alert(preset.screenText, preset.message) }
     }
@@ -174,6 +200,17 @@ object Reminders : Module(
         return Alert(
             "§6§lBOOSTER COOKIE ENDING",
             "§eYour §6Booster Cookie §eruns out in §f${formatDuration(secondsLeft)}§e."
+        )
+    }
+
+    private fun hikerWarningAlert(): Alert? {
+        val dueAt = data.presetDueAt[TimerPreset.HIKER_LEAVES] ?: return null
+        val secondsLeft = (dueAt - System.currentTimeMillis()) / 1000
+        if (!hungryHiker || hikerWarned || hikerWarning == 0.0 || secondsLeft > hikerWarning * 3600) return null
+        hikerWarned = true
+        return Alert(
+            "§c§lFEED THE HUNGRY HIKER",
+            "§eThe Hungry Hiker leaves in §f${formatDuration(secondsLeft)}§e if you don't feed him."
         )
     }
 
@@ -210,6 +247,7 @@ object Reminders : Module(
         TimerPreset.BOOSTER_COOKIE -> boosterCookie
         TimerPreset.PEST_COOLDOWN -> pestCooldown
         TimerPreset.UBIKS_CUBE -> ubiksCube
+        TimerPreset.HIKER_HUNGRY, TimerPreset.HIKER_LEAVES -> hungryHiker
     }
 
     private fun show(alerts: List<Alert>) {

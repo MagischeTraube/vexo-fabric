@@ -98,7 +98,7 @@ object Vexo : ClientModInitializer {
 			GummyPolarBearTimer, SlayerHelper,
 
 			// misc
-			AutoRejoin, FireVeilOverlay, InventoryPresets, CustomRecipeGui,RecolorLava, Reminders, ScreenshotActions,
+			AutoRejoin, FireVeilOverlay, HungryHikerSolver, InventoryPresets, CustomRecipeGui,RecolorLava, Reminders, ScreenshotActions,
 			TimeChanger,
 
 			// chat

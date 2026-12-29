@@ -24,5 +24,11 @@ enum class TimerPreset(
     PUZZLER("Puzzler", "§d§lPUZZLER", "§eThe Puzzler has a new puzzle."),
     BOOSTER_COOKIE("Booster Cookie", "§6§lBOOSTER COOKIE EXPIRED", "§eYour §6Booster Cookie §eran out."),
     PEST_COOLDOWN("Pest Cooldown", "§2§lPESTS CAN SPAWN", "§eThe pest cooldown is over.", alertWhenLate = false),
-    UBIKS_CUBE("Ubik's Cube", "§b§lUBIK'S CUBE READY", "§eYou can play Split or Steal again.")
+    UBIKS_CUBE("Ubik's Cube", "§b§lUBIK'S CUBE READY", "§eYou can play Split or Steal again."),
+    HIKER_HUNGRY("Hungry Hiker wants food", "§6§lHUNGRY HIKER", "§eThe Hungry Hiker in the Mushroom Gorge wants food again."),
+    HIKER_LEAVES(
+        "Hungry Hiker leaves",
+        "§c§lHUNGRY HIKER LEFT",
+        "§eThe Hungry Hiker left. Talk to the Friendly Hiker in 5 days to start over."
+    )
 }
