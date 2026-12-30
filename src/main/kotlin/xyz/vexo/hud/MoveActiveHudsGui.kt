@@ -29,6 +29,7 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
     private var dragY = 0f
     private var guideX: Float? = null
     private var guideY: Float? = null
+    private var alignedHuds = emptyList<MovableHud>()
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         graphics.fill(0, 0, width, height, DIM.rgb)
@@ -45,9 +46,24 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
         guideX?.let { graphics.fill(it.roundToInt(), 0, it.roundToInt() + 1, height, Theme.accent().withAlpha(180).rgb) }
         guideY?.let { graphics.fill(0, it.roundToInt(), width, it.roundToInt() + 1, Theme.accent().withAlpha(180).rgb) }
 
+        selected?.let { drawCenterGuides(graphics, it) }
+
         val hovered = if (dragging) selected else hudAt(mouseX.toDouble(), mouseY.toDouble())
-        huds.forEach { it.draw(graphics, it === hovered, it === selected) }
+        huds.forEach { it.draw(graphics, it === hovered, it === selected, it in alignedHuds) }
         (hovered ?: selected)?.drawLabel(graphics)
+    }
+
+    private fun drawCenterGuides(graphics: GuiGraphicsExtractor, hud: MovableHud) {
+        val glow = Theme.accent().withAlpha(110).rgb
+        val line = Theme.accent().withAlpha(255).rgb
+        if (isCentered(hud.boxX, hud.boxWidth, width)) {
+            graphics.fill(width / 2 - 1, 0, width / 2 + 2, height, glow)
+            graphics.fill(width / 2, 0, width / 2 + 1, height, line)
+        }
+        if (isCentered(hud.boxY, hud.boxHeight, height)) {
+            graphics.fill(0, height / 2 - 1, width, height / 2 + 2, glow)
+            graphics.fill(0, height / 2, width, height / 2 + 1, line)
+        }
     }
 
     private fun drawCentered(graphics: GuiGraphicsExtractor, text: String, y: Float, color: Color) =
@@ -105,33 +121,31 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
     }
 
     private fun drag(hud: MovableHud) {
-        var x = dragX - grabX
-        var y = dragY - grabY
+        var x = dragX - grabX - BOX_INSET_X
+        var y = dragY - grabY - BOX_INSET_Y
         guideX = null
         guideY = null
+        alignedHuds = emptyList()
 
         if (!isShiftDown()) {
-            if (GuiPrefs.hudGrid) {
-                x = snapToGrid(x, width)
-                y = snapToGrid(y, height)
-            } else {
-                val others = huds.filter { it !== hud }
-                snap(x, hud.width, width.toFloat(), others.map { it.x to it.width })?.let { (snapped, guide) ->
-                    x = snapped
-                    guideX = guide
-                }
-                snap(y, hud.height, height.toFloat(), others.map { it.y to it.height })?.let { (snapped, guide) ->
-                    y = snapped
-                    guideY = guide
-                }
-            }
+            val others = huds.filter { it !== hud }
+            val snapX = snap(x, hud.boxWidth, width.toFloat(), others, { it.boxX to it.boxWidth })
+            val snapY = snap(y, hud.boxHeight, height.toFloat(), others, { it.boxY to it.boxHeight })
+            guideX = snapX?.line
+            guideY = snapY?.line
+            alignedHuds = snapX?.alignedHuds.orEmpty() + snapY?.alignedHuds.orEmpty()
+            x = snapX?.start ?: if (GuiPrefs.hudGrid) snapToGrid(x, width) else x
+            y = snapY?.start ?: if (GuiPrefs.hudGrid) snapToGrid(y, height) else y
         }
 
-        hud.moveTo(x, y)
+        hud.moveTo(x + BOX_INSET_X, y + BOX_INSET_Y)
     }
 
     private fun isShiftDown() = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) ||
         InputConstants.isKeyDown(InputConstants.KEY_RSHIFT)
+
+    private fun isCentered(start: Float, size: Float, screenSize: Int) =
+        abs(start + size / 2 - screenSize / 2f) <= ALIGNED_TOLERANCE
 
     private fun snapToGrid(position: Float, screenSize: Int): Float {
         val origin = (screenSize / 2) % GRID_SIZE
@@ -139,31 +153,59 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
     }
 
     /**
-     * Aligns one axis to the screen margins, the screen center or another HUD.
+     * Aligns one axis to the screen or another HUD. Centers attract from further away than borders and win
+     * over a border that is a bit closer.
      *
-     * @return The new start and the line it snapped to, or null if nothing is close enough.
+     * @return The best target, or null if nothing is close enough.
      */
-    private fun snap(start: Float, size: Float, screenSize: Float, others: List<Pair<Float, Float>>): Pair<Float, Float>? {
-        // Each candidate pairs a line with the distance from the HUD's start to the edge that should touch it.
-        val candidates = buildList {
-            add(MARGIN to 0f)
-            add(screenSize - MARGIN to size)
-            add(screenSize / 2 to size / 2)
-            others.forEach { (otherStart, otherSize) ->
-                add(otherStart to 0f)
-                add(otherStart + otherSize to size)
-                add(otherStart + otherSize / 2 to size / 2)
+    private fun snap(
+        start: Float,
+        size: Float,
+        screenSize: Float,
+        others: List<MovableHud>,
+        startAndSize: (MovableHud) -> Pair<Float, Float>
+    ): Snap? {
+        val end = start + size
+        val targets = buildList {
+            fun alignStart(line: Float, hud: MovableHud? = null) = add(SnapTarget(line, line, abs(start - line), hud))
+            fun alignEnd(line: Float, hud: MovableHud? = null) = add(SnapTarget(line - size, line, abs(end - line), hud))
+            fun alignCenter(line: Float, hud: MovableHud? = null) =
+                add(SnapTarget(line - size / 2, line, abs(start + size / 2 - line) / CENTER_PULL, hud))
+
+            alignCenter(screenSize / 2)
+            if (!GuiPrefs.hudGrid) {
+                alignStart(MARGIN)
+                alignEnd(screenSize - MARGIN)
+            }
+            others.forEach { other ->
+                val (otherStart, otherSize) = startAndSize(other)
+                val otherEnd = otherStart + otherSize
+                alignCenter(otherStart + otherSize / 2, other)
+                alignStart(otherStart, other)
+                alignStart(otherEnd, other)
+                alignEnd(otherStart, other)
+                alignEnd(otherEnd, other)
             }
         }
-        val (line, offset) = candidates.minBy { (line, offset) -> abs(start + offset - line) }
-        return if (abs(start + offset - line) <= SNAP_DISTANCE) line - offset to line else null
+        val maxDistance = if (GuiPrefs.hudGrid) GRID_SNAP_DISTANCE else SNAP_DISTANCE
+        val best = targets.minBy { it.weightedDistance }
+        if (best.weightedDistance > maxDistance) return null
+        val alignedHuds = targets.filter { abs(it.start - best.start) <= ALIGNED_TOLERANCE }.mapNotNull { it.hud }
+        return Snap(best.start, best.line, alignedHuds)
     }
+
+    /** The snapped [start] and every HUD that is aligned with it there. */
+    private class Snap(val start: Float, val line: Float, val alignedHuds: List<MovableHud>)
+
+    /** Moves the HUD to [start], where it touches [line] of [hud], or of the screen if [hud] is null. */
+    private class SnapTarget(val start: Float, val line: Float, val weightedDistance: Float, val hud: MovableHud?)
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
         if (dragging) selected?.let(::drag)
         dragging = false
         guideX = null
         guideY = null
+        alignedHuds = emptyList()
         return true
     }
 
@@ -208,6 +250,11 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
         val width get() = element.width
         val height get() = element.height
 
+        val boxX get() = x - BOX_INSET_X
+        val boxY get() = y - BOX_INSET_Y
+        val boxWidth get() = width + 2 * BOX_INSET_X
+        val boxHeight get() = height + 2 * BOX_INSET_Y
+
         private val left get() = (x - PADDING_X).roundToInt()
         private val top get() = (y - PADDING_Y).roundToInt()
         private val right get() = (x + width + PADDING_X).roundToInt()
@@ -226,10 +273,11 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
             element.scale = element.defaultScale
         }
 
-        fun draw(graphics: GuiGraphicsExtractor, hovered: Boolean, selected: Boolean) {
+        fun draw(graphics: GuiGraphicsExtractor, hovered: Boolean, selected: Boolean, aligned: Boolean) {
             val active = hovered || selected
-            graphics.fill(left, top, right, bottom, Color(255, 255, 255, if (active) 40 else 16).rgb)
-            val border = if (active) Theme.accent() else Color(255, 255, 255, 60)
+            val background = if (aligned) Theme.accent().withAlpha(90) else Color(255, 255, 255, if (active) 40 else 16)
+            graphics.fill(left, top, right, bottom, background.rgb)
+            val border = if (active || aligned) Theme.accent() else Color(255, 255, 255, 60)
             graphics.outline(left - 1, top - 1, right - left + 2, bottom - top + 2, border.rgb)
             element.segments.forEach {
                 renderString(graphics, it.text, x + it.x * element.scale, y + it.y * element.scale, element.scale, Color(it.color).rgb)
@@ -251,9 +299,17 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
         const val LABEL_HEIGHT = 14
         const val PADDING_X = 4f
         const val PADDING_Y = 3f
+        const val BORDER = 1f
+        const val BOX_INSET_X = PADDING_X + BORDER
+        const val BOX_INSET_Y = PADDING_Y + BORDER
         const val MARGIN = 5f
         const val SNAP_DISTANCE = 5f
+        // Smaller than half a grid cell, so the grid lines next to a HUD stay reachable.
+        const val GRID_SNAP_DISTANCE = 3f
+        const val CENTER_PULL = 1.6f
         const val GRID_SIZE = 10
+        // HUD positions are rounded to whole pixels, so an aligned HUD can be off by half a pixel.
+        const val ALIGNED_TOLERANCE = 0.51f
         const val BUTTON_WIDTH = 64
         const val BUTTON_HEIGHT = 16
         const val BUTTON_TOP = 8
