@@ -44,7 +44,10 @@ class HudElement(
         }
 
     val width: Float get() = (segments.maxOfOrNull { it.x + renderedWidth(it.text) } ?: 0) * scale
-    val height: Float get() = (segments.maxOfOrNull { it.y + LINE_HEIGHT } ?: 0) * scale
+    val height: Float get() = (segments.maxOfOrNull { it.y + drawnHeight(it.text) } ?: 0) * scale
+
+    private fun drawnHeight(text: String) =
+        if (text.any { it in LETTERS_BELOW_BASELINE }) LINE_HEIGHT else LINE_HEIGHT - 1
 
     fun moveTo(pixelX: Float, pixelY: Float) {
         pixelPosition = null
@@ -119,6 +122,7 @@ class HudElement(
 }
 
 private const val LINE_HEIGHT = 9
+private const val LETTERS_BELOW_BASELINE = "gjpqy,;_"
 private const val DEFAULT_POSITION = 0.01f
 
 /** A piece of preview text at [x], [y] in unscaled pixels, colored 0xRRGGBB. */
