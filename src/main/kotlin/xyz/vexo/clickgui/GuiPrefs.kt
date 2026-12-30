@@ -52,7 +52,7 @@ object GuiPrefs: Loadable {
         save()
     }
 
-    fun sizeMultiplier(): Float = when (scale) {
+    fun sizeMultiplier(level: Int = scale): Float = when (level) {
         1 -> 0.9f
         2 -> 1.05f
         3 -> 1.2f
@@ -61,7 +61,7 @@ object GuiPrefs: Loadable {
     }
 
     /** Largest share of the game window the GUI may cover, so [scale] also matters in small windows. */
-    fun maxWindowShare(): Float = when (scale) {
+    fun maxWindowShare(level: Int = scale): Float = when (level) {
         1 -> 0.7f
         2 -> 0.77f
         3 -> 0.84f
