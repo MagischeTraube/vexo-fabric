@@ -1,6 +1,9 @@
 package xyz.vexo.features.impl.misc
 
 import java.awt.Color
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import net.minecraft.client.color.block.BlockTintSource
 import net.minecraft.client.renderer.block.BlockAndTintGetter
 import net.minecraft.client.renderer.block.FluidModel
@@ -9,6 +12,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.data.AtlasIds
 import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.state.BlockState
+import xyz.vexo.Vexo
 import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.SelectorOption
@@ -30,7 +34,7 @@ object RecolorLava : Module(
         "Color Mode",
         "Keep the water tint or apply a custom color",
         default = ColorMode.WATER
-    ).apply { onChange = { refreshChunks() } }
+    ).apply { onChange = { if (enabled) refreshChunks() } }
 
     val customColor by ColorSetting(
         "Color",
@@ -39,7 +43,10 @@ object RecolorLava : Module(
         allowAlpha = false,
         allowChroma = false
     ).dependsOn { colorMode == ColorMode.COLOR }
-        .apply { onChange = { refreshChunks() } }
+        .apply { onChange = { if (enabled) refreshChunksAfterPicking() } }
+
+    private const val COLOR_REFRESH_DELAY_MS = 300L
+    private var pendingRefresh: Job? = null
 
     private var cachedIsColor = false
     private var cachedColor = 0
@@ -61,13 +68,15 @@ object RecolorLava : Module(
 
     /** Forces a chunk-mesh rebuild so a changed setting takes effect. */
     private fun refreshChunks() {
-        runCatching {
-            mc.levelRenderer.invalidateCompiledGeometry(
-                mc.level!!,
-                mc.options,
-                mc.gameRenderer.mainCamera(),
-                mc.blockColors
-            )
+        if (mc.level != null) mc.levelExtractor.allChanged()
+    }
+
+    /** Waits until the color stays the same, since every rebuild briefly hides the world. */
+    private fun refreshChunksAfterPicking() {
+        pendingRefresh?.cancel()
+        pendingRefresh = Vexo.scope.launch {
+            delay(COLOR_REFRESH_DELAY_MS)
+            mc.execute(::refreshChunks)
         }
     }
 
