@@ -249,6 +249,7 @@ object MineshaftCalculator {
     }
 
     private const val MIN_BREAK_TICKS = 4.0
+    private const val SPREAD_ROUNDS = 8
 
     private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
 
@@ -410,10 +411,19 @@ object MineshaftCalculator {
         private fun littlefootSpread(from: Double, to: Double): Double =
             if (to <= from) 0.0 else littlefootSeconds.sumOf { max(0.0, to - max(it, from)) } * LITTLEFOOT_SPREAD / (to - from)
 
+        private fun spreadFactor(from: Double, to: Double): Double = 1 + (spread + littlefootSpread(from, to)) / 100
+
         /** Seconds spent mining the route of [type], until it is done or you freeze. */
-        private fun miningSeconds(type: MineshaftType, blocksPerSecond: Double): Double =
-            if (blocksPerSecond <= 0) 0.0
-            else max(0.0, min(type.routeBlocks / blocksPerSecond, cold.freezeSeconds - setupSeconds))
+        private fun miningSeconds(type: MineshaftType, blocksPerSecond: Double): Double {
+            if (blocksPerSecond <= 0) return 0.0
+            val limit = max(0.0, cold.freezeSeconds - setupSeconds)
+            var seconds = min(type.routeBlocks / blocksPerSecond, limit)
+            repeat(SPREAD_ROUNDS) {
+                val factor = spreadFactor(setupSeconds, setupSeconds + seconds)
+                seconds = min(type.routeBlocks / (blocksPerSecond * factor), limit)
+            }
+            return seconds
+        }
 
         /**
          * Mines the gem shaft [type]. Every point of Gemstone Spread is a 1% chance to break one more gem block.
@@ -426,7 +436,7 @@ object MineshaftCalculator {
             val blocksPerSecond = miner.breakRate(gem.strength, speed, min(1.0, i.shaftEfficiency * type.efficiencyFactor))
             val miningSeconds = miningSeconds(type, blocksPerSecond)
             val inside = setupSeconds + miningSeconds
-            val blocks = miningSeconds * blocksPerSecond * (1 + (spread + littlefootSpread(setupSeconds, inside)) / 100)
+            val blocks = miningSeconds * blocksPerSecond * spreadFactor(setupSeconds, inside)
             val rough = roughGems(blocks, fortune + miner.equipmentFortune(gem) + coldFortune(cold.averageUntil(inside)))
 
             fun gemCoins(pristine: Double) = rough * finesPerRough(pristine) * i.prices.coinsPerFine(gem)
