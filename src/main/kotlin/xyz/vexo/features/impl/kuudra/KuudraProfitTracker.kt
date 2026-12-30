@@ -6,6 +6,7 @@ import java.awt.Color
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.PriceSettings
@@ -32,37 +33,42 @@ object KuudraProfitTracker : Module(
     description = "Shows Croesus chest profit for Kuudra runs",
     toggled = false
 ), ChestProfitEngine.Valuer {
-    private val prices = PriceSettings(npcOnlyOption = false)
+    private val priceCategory = SettingCategory("Prices")
+    private val essenceCategory = SettingCategory("Essence Bonuses")
+    private val breakdownCategory = SettingCategory("Breakdown")
+    private val highlightCategory = SettingCategory("Highlights")
+
+    private val prices = PriceSettings(npcOnlyOption = false).category(priceCategory)
 
     private val lvl100Kuudra by BooleanSetting(
         "Lvl 100 Kuudra",
         "Kuudra Collection Lvl 100: +20% essence",
         default = false
-    )
+    ).category(essenceCategory)
 
     private val essenceOfCrimson by SliderSetting(
         "Essence of Crimson",
         "Perk level: +1% Crimson Essence per level (max +10%)",
         default = 0.0, min = 0.0, max = 10.0, increment = 1.0
-    )
+    ).category(essenceCategory)
 
     private val echoOfEssence by SliderSetting(
         "Echo of Essence",
         "Perk level: increases the Essence of Crimson bonus (does nothing on its own)",
         default = 0.0, min = 0.0, max = 10.0, increment = 1.0
-    ).apply { dependsOn { essenceOfCrimson > 0 } }
+    ).apply { dependsOn { essenceOfCrimson > 0 } }.category(essenceCategory)
 
     private val echoOfEchoes by SliderSetting(
         "Echo of Echoes",
         "Perk level: increases the Essence of Crimson bonus more strongly (does nothing on its own)",
         default = 0.0, min = 0.0, max = 10.0, increment = 1.0
-    ).apply { dependsOn { essenceOfCrimson > 0 && echoOfEssence > 0} }
+    ).apply { dependsOn { essenceOfCrimson > 0 && echoOfEssence > 0} }.category(essenceCategory)
 
     private val salvagePerk by BooleanSetting(
         "Salvage Perk (+20%)",
         "Account for the +20% salvage essence perk",
         default = true
-    )
+    ).category(essenceCategory)
 
     private enum class ValueMode(
         override val displayName: String
@@ -75,43 +81,49 @@ object KuudraProfitTracker : Module(
         "Value Mode",
         "Actual = this chest's contents; Expected = average value from drop chances",
         default = ValueMode.ACTUAL
-    )
+    ).category(priceCategory)
 
     private val showBreakdown by BooleanSetting(
         "Show Breakdown",
         "Panel next to the GUI showing how the profit is calculated",
         default = true
-    )
+    ).category(breakdownCategory)
 
     private val breakdownSide by SelectorSetting(
         "Breakdown Side",
         "Which side of the GUI the breakdown panel appears on",
         default = PanelSide.RIGHT
-    ).apply { dependsOn { showBreakdown } }
+    ).apply { dependsOn { showBreakdown } }.category(breakdownCategory)
 
     private val highlightColor = ColorSetting(
         "Highlight",
         "Color of the best chest highlight",
         default = Color(18, 250, 0, 120)
-    )
+    ).apply { category(highlightCategory) }
 
     private val highlightCroesus by BooleanSetting(
         "Highlight Croesus",
         "Tints runs in the Croesus menu by chest status",
         default = true
-    )
+    ).category(highlightCategory)
 
     private val openableColor = ColorSetting(
         "Color: Openable",
         "Run with chests left to open (\"Chests expire in ...\")",
         default = Color(18, 250, 0, 130)
-    ).apply { dependsOn { highlightCroesus } }
+    ).apply {
+        category(highlightCategory)
+        dependsOn { highlightCroesus }
+    }
 
     private val doneColor = ColorSetting(
         "Color: Done",
         "Run with no chests left (\"No more chests to open!\")",
         default = Color(78, 0, 2, 150)
-    ).apply { dependsOn { highlightCroesus } }
+    ).apply {
+        category(highlightCategory)
+        dependsOn { highlightCroesus }
+    }
 
     override val priceOptions: PriceOptions
         get() = prices.options

@@ -3,6 +3,7 @@ package xyz.vexo.features.impl.mining
 import java.awt.Color
 import net.minecraft.world.phys.Vec3
 import xyz.vexo.Vexo.mc
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.HudSetting
@@ -77,86 +78,91 @@ object CommissionWaypoints : Module(
     private const val HEAD_HEIGHT = 2.5
 
 
+    private val areasCategory = SettingCategory("Commission Areas")
+    private val emissariesCategory = SettingCategory("Emissaries")
+    private val eventsCategory = SettingCategory("Events")
+    private val raffleAlertCategory = SettingCategory("Raffle Alert")
+
     private val showAreas by BooleanSetting(
         name = "Commission Areas",
         description = "Show waypoints to the areas of your commissions",
         default = true
-    )
+    ).category(areasCategory)
 
     private val hideInsideArea by BooleanSetting(
         name = "Hide when inside Area",
         description = "Hide the waypoint of the area you are in",
         default = true
-    ).dependsOn { showAreas }
+    ).category(areasCategory).dependsOn { showAreas }
 
     private val areaColor by ColorSetting(
         name = "Area Waypoint Color",
         default = Color(69, 189, 224),
         allowAlpha = false
-    ).dependsOn { showAreas }
+    ).category(areasCategory).dependsOn { showAreas }
 
 
     private val showEmissaries by BooleanSetting(
         name = "Emissaries",
         description = "Show waypoints to the Emissaries",
         default = true
-    )
+    ).category(emissariesCategory)
 
     private val onlyWhenCompleted by BooleanSetting(
         name = "Only When Completed",
         description = "Only show Emissaries while you have a completed commission to claim",
         default = true
-    ).dependsOn { showEmissaries }
+    ).category(emissariesCategory).dependsOn { showEmissaries }
 
     private val emissaryMode by SelectorSetting(
         name = "Shown Emissaries",
         description = "Which Emissaries to show",
         default = EmissaryMode.NEAREST
-    ).dependsOn { showEmissaries }
+    ).category(emissariesCategory).dependsOn { showEmissaries }
 
     private val emissaryColor by ColorSetting(
         name = "Emissary Color",
         default = Color(255, 170, 0),
         allowAlpha = false
-    ).dependsOn { showEmissaries }
+    ).category(emissariesCategory).dependsOn { showEmissaries }
 
 
     private val showFallenStar by BooleanSetting(
         name = "Fallen Star",
         description = "Show the area of the last Fallen Star in this lobby, where the Star Sentries are",
         default = true
-    )
+    ).category(eventsCategory)
 
     private val showRaffle by BooleanSetting(
         name = "Raffle",
         description = "Show the area of the running Raffle",
         default = true
-    )
+    ).category(eventsCategory)
 
     private val eventsNeedCommission by BooleanSetting(
         name = "Events Only For Commissions",
         description = "Only show the Fallen Star and the Raffle if you have a commission for them",
         default = true
-    ).dependsOn { showFallenStar || showRaffle }
+    ).category(eventsCategory).dependsOn { showFallenStar || showRaffle }
 
     private val eventColor by ColorSetting(
         name = "Event Color",
         default = Color(255, 85, 255),
         allowAlpha = false
-    ).dependsOn { showFallenStar || showRaffle }
+    ).category(eventsCategory).dependsOn { showFallenStar || showRaffle }
 
 
     private val raffleAlert by BooleanSetting(
         name = "Raffle Closing Alert",
         description = "Show a reminder on screen 10 seconds before the Raffle closes",
         default = true
-    )
+    ).category(raffleAlertCategory)
 
     private val raffleAlertHud by HudSetting(
         name = "Move Raffle Alert",
         defaultText = RAFFLE_ALERT_TEXT,
         defaultScale = 2f
-    ).dependsOn { raffleAlert }
+    ).category(raffleAlertCategory).dependsOn { raffleAlert }
 
 
     private val textScale by SliderSetting(

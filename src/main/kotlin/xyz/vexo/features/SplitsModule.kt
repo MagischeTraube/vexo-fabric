@@ -4,6 +4,7 @@ import xyz.vexo.utils.formatNumber
 import kotlin.math.abs
 import xyz.vexo.Vexo.mc
 import java.awt.Color
+import xyz.vexo.config.SettingCategory
 import xyz.vexo.config.impl.BooleanSetting
 import xyz.vexo.config.impl.ColorSetting
 import xyz.vexo.config.impl.HudSetting
@@ -118,29 +119,62 @@ abstract class SplitsModule(
             "Time: real time. Tick Time: server ticks, ignores lag. Lag Lost: real time minus tick time. PB Diff: how far above / below your PB"
     }
 
+    private val columnsCategory = SettingCategory("Columns")
+    protected val rowsCategory = SettingCategory("Rows")
+    protected val summaryCategory = SettingCategory("Summary")
+    private val colorsCategory = SettingCategory("Colors")
+    private val currentSplitCategory = SettingCategory("Current Split HUD")
+
     private val splitsHud by HudSetting(
         name = "Move Splits HUD",
         description = "Shows timers for each split",
         defaultText = name
     )
 
-    private val column1 by SelectorSetting("Column 1", COLUMN_DESCRIPTION, Column.TIME)
-    private val column2 by SelectorSetting("Column 2", COLUMN_DESCRIPTION, Column.TICK_TIME)
-    private val column3 by SelectorSetting("Column 3", COLUMN_DESCRIPTION, Column.PB_DIFF)
+    private val column1 by SelectorSetting("Column 1", COLUMN_DESCRIPTION, Column.TIME).category(columnsCategory)
+    private val column2 by SelectorSetting("Column 2", COLUMN_DESCRIPTION, Column.TICK_TIME).category(columnsCategory)
+    private val column3 by SelectorSetting("Column 3", COLUMN_DESCRIPTION, Column.PB_DIFF).category(columnsCategory)
+
+    private val show0Time by BooleanSetting(
+        name = "Show 0 splits",
+        description = "Shows splits which have their time at 0",
+        default = false
+    ).category(rowsCategory)
+
+    private val showRunPace by BooleanSetting(
+        name = "Run Pace",
+        description = "Fastest run time still possible with your PBs for the remaining splits",
+        default = true
+    ).category(summaryCategory)
+
+    private val showTotalTime by BooleanSetting(
+        name = "Total Time",
+        description = "Shows the total run time",
+        default = true
+    ).category(summaryCategory)
+
+    private val showLagLost by BooleanSetting(
+        name = "Total Lag Lost",
+        description = "Shows how much time the whole run lost to server lag",
+        default = false
+    ).category(summaryCategory)
 
     private val colorScheme by SelectorSetting(
         name = "Color Scheme",
         description = "Vexo: default colors. Odin: classic colors. Dynamic: split names and times turn green, yellow or red depending on your PB" +
                 (if (hasTargets) " / target" else "") + ". Custom: pick every color yourself",
         default = ColorScheme.VEXO
-    )
+    ).category(colorsCategory)
 
     private fun customColor(name: String, description: String, default: Int) = ColorSetting(
         name = "Color: $name",
         description = description,
         default = Color(default),
         allowAlpha = false
-    ).apply { dependsOn { colorScheme == ColorScheme.CUSTOM } }
+    ).apply {
+        category(colorsCategory)
+        dependsOn { colorScheme == ColorScheme.CUSTOM }
+    }
 
     private val customLabel = customColor("Split Names", "Names of the splits", VEXO.label!!)
     private val customTime = customColor("Time", "Times of finished splits", VEXO.time)
@@ -151,40 +185,16 @@ abstract class SplitsModule(
     private val customPb = customColor("PB", "PB column", VEXO.pb)
     private val customSummary = customColor("Summary", "Run Pace, Total and the other summary rows", VEXO.summary!!)
 
-    private val show0Time by BooleanSetting(
-        name = "Show 0 splits",
-        description = "Shows splits which have their time at 0",
-        default = false
-    )
-
-    private val showRunPace by BooleanSetting(
-        name = "Run Pace",
-        description = "Fastest run time still possible with your PBs for the remaining splits",
-        default = true
-    )
-
-    private val showTotalTime by BooleanSetting(
-        name = "Total Time",
-        description = "Shows the total run time",
-        default = true
-    )
-
-    private val showLagLost by BooleanSetting(
-        name = "Total Lag Lost",
-        description = "Shows how much time the whole run lost to server lag",
-        default = false
-    )
-
     private val showCurrentSplit by BooleanSetting(
         name = "Current Split HUD",
         description = "Shows only the current split and its tick time",
         default = false
-    )
+    ).category(currentSplitCategory)
 
     private val currentSplitHud by HudSetting(
         name = "Move Current Split HUD",
         defaultText = "§70.0s"
-    ).dependsOn { showCurrentSplit }
+    ).category(currentSplitCategory).dependsOn { showCurrentSplit }
 
     /** Split names shown on the move-HUD screen, without the summary rows. */
     protected abstract fun previewNames(): List<String>

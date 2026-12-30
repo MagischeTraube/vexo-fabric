@@ -9,5 +9,6 @@ class SettingCategory(val name: String, val parent: SettingCategory? = null) {
     /** This category and everything it is nested in, outermost first. */
     val path: List<SettingCategory> = parent?.path.orEmpty() + this
 
-    var expanded = true
+    /** Reset every time the module's settings are opened. */
+    var expanded = false
 }

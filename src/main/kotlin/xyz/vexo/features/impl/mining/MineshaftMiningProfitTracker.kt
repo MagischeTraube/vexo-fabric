@@ -154,7 +154,7 @@ object MineshaftMiningProfitTracker : Module(
         "Estimate Last Items",
         "Estimates what you mined after the last sack message when you change the world",
         true
-    )
+    ).category(priceCategory)
 
     private val priceSettings = PriceSettings(
         npcOnlyOption = true
