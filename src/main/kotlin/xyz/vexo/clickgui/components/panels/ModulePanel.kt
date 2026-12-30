@@ -29,6 +29,8 @@ class ModulePanel : Element() {
             showModules(ModuleManager.getEnabledModules(), "No modules are currently enabled")
     }
 
+    fun showSettings(module: Module, onBack: () -> Unit) = show(ModuleSettingsView(module, onBack))
+
     fun search(text: String) = showModules(
         ModuleManager.getAllModules().filter {
             it.name.contains(text, ignoreCase = true) || it.description.contains(text, ignoreCase = true)
@@ -53,7 +55,7 @@ class ModulePanel : Element() {
             padding = insets(horizontal = 12)
             gap = 3f
             modules.forEach { module ->
-                +ModuleCard(module, searchText) { show(ModuleSettingsView(module, onBack = { show(list) })) }
+                +ModuleCard(module, searchText) { showSettings(module, onBack = { show(list) }) }
                     .apply { visible = { isShown(module) } }
             }
         })

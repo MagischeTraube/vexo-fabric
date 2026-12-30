@@ -87,6 +87,8 @@ object HudManager {
         }
     }
 
+    fun moduleOf(hudSetting: HudSetting): Module? = moduleByHud[hudSetting]
+
     /** The feature a HUD belongs to, followed by the HUD's own name if the feature has several. */
     fun displayName(hudSetting: HudSetting): String {
         val module = moduleByHud[hudSetting] ?: return hudSetting.name

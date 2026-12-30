@@ -1,5 +1,6 @@
 package xyz.vexo.clickgui
 
+import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.components.panels.CategoryPanel
 import xyz.vexo.clickgui.components.panels.CategoryPanel.Nav
 import xyz.vexo.clickgui.components.panels.GuiSettingsOverlay
@@ -9,6 +10,8 @@ import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.Theme.withAlpha
 import xyz.vexo.config.ConfigManager
 import xyz.vexo.features.Category
+import xyz.vexo.features.Module
+import xyz.vexo.hud.MoveActiveHudsGui
 import xyz.vexo.ui.Insets
 import xyz.vexo.ui.Size
 import xyz.vexo.ui.SmoothFloat
@@ -18,7 +21,8 @@ import xyz.vexo.ui.row
 import xyz.vexo.ui.stack
 import xyz.vexo.ui.units
 
-class ClickGui : UiScreen("Vexo") {
+/** @param hudModule Opens the settings of this module and returns to the HUD editor when closed. */
+class ClickGui(private val hudModule: Module? = null) : UiScreen("Vexo") {
     override val scale get() = clickGuiScale()
 
     private val header = HeaderPanel(::onSearchChanged, ::openGuiSettings)
@@ -47,7 +51,12 @@ class ClickGui : UiScreen("Vexo") {
 
     init {
         root.add(frameHolder)
-        modulePanel.showNav(lastNav)
+        if (hudModule == null) {
+            modulePanel.showNav(lastNav)
+        } else {
+            lastNav = Nav.Cat(hudModule.category)
+            modulePanel.showSettings(hudModule, onBack = { modulePanel.showNav(lastNav) })
+        }
     }
 
     override fun beforeLayout() {
@@ -66,6 +75,8 @@ class ClickGui : UiScreen("Vexo") {
         if (text.isEmpty()) modulePanel.showNav(lastNav) else modulePanel.search(text)
 
     private fun openGuiSettings() = root.add(GuiSettingsOverlay(onClose = { root.remove(it) }))
+
+    override fun onClose() = if (hudModule == null) super.onClose() else mc.gui.setScreen(MoveActiveHudsGui())
 
     override fun removed() {
         super.removed()

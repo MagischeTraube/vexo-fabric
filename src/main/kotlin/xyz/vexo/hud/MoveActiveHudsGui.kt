@@ -11,6 +11,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import xyz.vexo.Vexo.mc
+import xyz.vexo.clickgui.ClickGui
 import xyz.vexo.clickgui.GuiPrefs
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.clickgui.theme.Theme.withAlpha
@@ -22,6 +23,7 @@ import xyz.vexo.utils.renderString
 class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
     private val huds = HudManager.getActiveHuds().map { MovableHud(it) }
     private var selected: MovableHud? = null
+    private var hovered: MovableHud? = null
     private var dragging = false
     private var grabX = 0f
     private var grabY = 0f
@@ -40,7 +42,7 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
         if (huds.isEmpty()) {
             drawCentered(graphics, "No active HUDs. Enable a feature with a HUD first.", height / 2f, Theme.textMuted())
         }
-        drawCentered(graphics, "Drag to move  ·  Scroll to resize  ·  Arrow keys to nudge (Shift: 10px)", height - 34f, Theme.textPrimary())
+        drawCentered(graphics, "Drag to move  ·  Scroll to resize  ·  Arrow keys to nudge (Shift: 10px)  ·  I opens the settings", height - 34f, Theme.textPrimary())
         drawCentered(graphics, "Hold Shift while dragging to stop snapping  ·  G toggles the grid  ·  R resets the size  ·  ESC saves", height - 22f, Theme.textMuted())
 
         guideX?.let { graphics.fill(it.roundToInt(), 0, it.roundToInt() + 1, height, Theme.accent().withAlpha(180).rgb) }
@@ -48,7 +50,7 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
 
         selected?.let { drawCenterGuides(graphics, it) }
 
-        val hovered = if (dragging) selected else hudAt(mouseX.toDouble(), mouseY.toDouble())
+        hovered = if (dragging) selected else hudAt(mouseX.toDouble(), mouseY.toDouble())
         huds.forEach { it.draw(graphics, it === hovered, it === selected, it in alignedHuds) }
         (hovered ?: selected)?.drawLabel(graphics)
     }
@@ -221,6 +223,10 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
             toggleGrid()
             return true
         }
+        if (event.key() == InputConstants.KEY_I) {
+            hovered?.openSettings()
+            return true
+        }
         val hud = selected ?: return super.keyPressed(event)
         val step = if (event.hasShiftDown()) 10f else 1f
         when (event.key()) {
@@ -262,6 +268,10 @@ class MoveActiveHudsGui : Screen(Component.literal("Move HUD")) {
 
         fun contains(pointX: Float, pointY: Float) =
             pointX >= left && pointX <= right && pointY >= top && pointY <= bottom
+
+        fun openSettings() {
+            HudManager.moduleOf(setting)?.let { mc.gui.setScreen(ClickGui(it)) }
+        }
 
         fun moveTo(newX: Float, newY: Float) = element.moveTo(newX, newY)
 
