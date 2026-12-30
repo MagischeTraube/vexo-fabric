@@ -1,11 +1,16 @@
 package xyz.vexo.clickgui.components.panels
 
+import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.components.ToggleSwitch
 import xyz.vexo.clickgui.components.divider
 import xyz.vexo.clickgui.components.settings.SettingList
+import xyz.vexo.clickgui.components.settings.createSettingRow
 import xyz.vexo.clickgui.theme.Theme
 import xyz.vexo.config.ConfigManager
+import xyz.vexo.config.impl.ButtonSetting
+import xyz.vexo.config.impl.HudSetting
 import xyz.vexo.features.Module
+import xyz.vexo.hud.MoveActiveHudsGui
 import xyz.vexo.ui.Direction
 import xyz.vexo.ui.Element
 import xyz.vexo.ui.Insets
@@ -38,8 +43,31 @@ class ModuleSettingsView(private val module: Module, private val onBack: () -> U
         }
         +ScrollArea().apply {
             padding = Insets(left = SIDE_PADDING, top = 4f, right = SIDE_PADDING)
-            +SettingList(ConfigManager.getSettingsFromModule(module))
+            addSettings()
         }
+    }
+
+    /** Every HUD is moved on the same screen, so several HUDs share one row at the top. */
+    private fun Element.addSettings() {
+        val settings = ConfigManager.getSettingsFromModule(module)
+        settings.flatMap { it.category?.path.orEmpty() }.forEach { it.expanded = false }
+
+        val huds = settings.filterIsInstance<HudSetting>()
+        if (huds.size < 2) {
+            +SettingList(settings)
+            return
+        }
+
+        val otherSettings = settings - huds.toSet()
+        val hasVisibleHud = { huds.any { it.shouldShowInGui() } }
+        val moveHud = ButtonSetting("Move HUD", "Move and resize the HUDs of this module", "Move") {
+            mc.gui.setScreen(MoveActiveHudsGui())
+        }
+        +createSettingRow(moveHud).apply { visible = hasVisibleHud }
+        +divider().apply {
+            visible = { hasVisibleHud() && otherSettings.any { it.category == null && it.shouldShowInGui() } }
+        }
+        +SettingList(otherSettings)
     }
 
     private fun createHeader() = row {

@@ -42,6 +42,8 @@ object Reminders : Module(
     private const val HIKER_RESCUED = "[NPC] Hungry Hiker: I think I see Jake"
     private const val EFFECTS_CLEARED = "You cleared all of your active effects!"
 
+    private val hud by HudSetting(name = "Move HUD", defaultText = "§6§lHEAVY PEARLS").dependsOn { onScreen }
+
     private val customButton = ButtonSetting("Custom Reminders", "Lists your reminders and how to add one", "List") {
         ReminderCommands.printList()
     }
@@ -79,7 +81,6 @@ object Reminders : Module(
 
     private val playSound by BooleanSetting("Sound", "Play a sound with every reminder", true)
     private val onScreen by BooleanSetting("On Screen", "Show the reminders on screen, not only in chat", true)
-    private val hud by HudSetting(name = "Move HUD", defaultText = "§6§lHEAVY PEARLS").dependsOn { onScreen }
 
     private class Alert(val screenText: String, val message: String)
 
