@@ -1,11 +1,9 @@
 package xyz.vexo.utils
 
 import com.google.gson.JsonElement
-import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import xyz.vexo.config.ConfigManager
 import xyz.vexo.config.Setting
-import xyz.vexo.config.impl.StringSetting
 
 /**
  * Stores personal best times keyed by name. Registered like any other setting (declare it as a
@@ -71,31 +69,4 @@ class PersonalBest(name: String) : Setting<MutableMap<String, Float>>(name, valu
             runCatching { value[key] = time.asFloat }
         }
     }
-}
-
-/**
- * Text field in the GUI that edits one entry of a [PersonalBest]. It stores nothing itself,
- * so the PB stays the single source of truth (runs update it, the field shows the new value).
- *
- * @param pb The personal bests to edit.
- * @param key The split name inside [pb].
- */
-class PersonalBestTimeSetting(
-    name: String,
-    description: String,
-    private val pb: PersonalBest,
-    private val key: String,
-) : StringSetting(name, description) {
-
-    override fun getCurrentValue(): String = pb.get(key)?.let { formatTime((it * 1000).toLong(), 2) } ?: ""
-
-    /** Saves valid times right away; invalid input is ignored so the field falls back to the stored PB. */
-    override fun updateValue(newValue: String) {
-        if (newValue.isBlank()) pb.remove(key)
-        else parseTime(newValue)?.let { pb.set(key, it) }
-    }
-
-    override fun toJson(): JsonElement = JsonNull.INSTANCE
-
-    override fun fromJson(json: JsonElement) = Unit
 }

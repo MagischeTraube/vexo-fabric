@@ -1,15 +1,14 @@
 package xyz.vexo.features.impl.dungeons
 
-import xyz.vexo.config.Setting
+import xyz.vexo.Vexo.mc
 import xyz.vexo.config.impl.BooleanSetting
-import xyz.vexo.config.impl.SelectorOption
-import xyz.vexo.config.impl.SelectorSetting
+import xyz.vexo.config.impl.ButtonSetting
 import xyz.vexo.events.EventHandler
 import xyz.vexo.events.impl.HudRenderEvent
 import xyz.vexo.features.SplitsModule
+import xyz.vexo.features.impl.dungeons.splits.SplitTimesGui
 import xyz.vexo.utils.DungeonFloor
 import xyz.vexo.utils.PersonalBest
-import xyz.vexo.utils.PersonalBestTimeSetting
 import xyz.vexo.utils.SplitArea
 import xyz.vexo.utils.SplitRow
 import xyz.vexo.utils.SplitsManager
@@ -30,29 +29,33 @@ object DungeonSplits : SplitsModule(
     private const val TERMINALS_LABEL = "§6Terminals"
     private const val CLEAR_SPLITS = 3
 
-    private val separatorLines by BooleanSetting(
-        name = "Separator Lines",
-        description = "Draws a line between the clear phase and the boss phase",
-        default = false
-    )
-
-    private val terminalSections by BooleanSetting(
-        name = "Terminal Sections",
-        description = "Shows S1 - S4 indented below the Terminals row",
-        default = true
-    )
+    private val splitTimesButton = ButtonSetting("Split Times", "Edit your personal bests and target times", "Edit") {
+        mc.gui.setScreen(SplitTimesGui(mc.gui.screen()))
+    }
 
     private val bossEntrySplit by BooleanSetting(
         name = "Boss Entry Split",
         description = "Adds a split for boss entry",
         default = true
-    )
+    ).category(rowsCategory)
+
+    private val terminalSections by BooleanSetting(
+        name = "Terminal Sections",
+        description = "Shows S1 - S4 indented below the Terminals row",
+        default = true
+    ).category(rowsCategory)
+
+    private val separatorLines by BooleanSetting(
+        name = "Separator Lines",
+        description = "Draws a line between the clear phase and the boss phase",
+        default = false
+    ).category(rowsCategory)
 
     private val showScore300 by BooleanSetting(
         name = "300 Score Time",
         description = "Shows when the run reached 300 score (Floor 4 - 7)",
         default = false
-    )
+    ).category(summaryCategory)
 
     val dungeonPBs: Map<DungeonFloor, PersonalBest> =
         DungeonFloor.entries.associateWith { PersonalBest("Dungeon${it.name}") }
@@ -63,87 +66,6 @@ object DungeonSplits : SplitsModule(
 
     /** Target times for the "Dynamic (Target)" scheme, keyed like [dungeonPBs]. */
     val dungeonTargets: Map<DungeonFloor, PersonalBest> = dungeonPBs.keys.zip(targetStores).toMap()
-
-    private enum class EditTimesMode(
-        override val displayName: String
-    ): SelectorOption {
-        PERSONAL_BESTS("Personal Bests"),
-        TARGETS("Targets")
-    }
-
-    private val editTimes by SelectorSetting(
-        name = "Edit Times",
-        description = "Whether the fields below edit your personal bests or your target times",
-        default = EditTimesMode.PERSONAL_BESTS
-    )
-
-    private enum class PbMode(
-        override val displayName: String
-    ): SelectorOption {
-        NORMAL("Normal"),
-        MASTER_MODE("Master Mode")
-    }
-
-    private val pbMode by SelectorSetting(
-        name = "PB Mode",
-        description = "Which mode's times to show below",
-        default = PbMode.NORMAL
-    )
-
-    private enum class PbFloor(
-        override val displayName: String
-    ): SelectorOption {
-        FLOOR_1("Floor 1"),
-        FLOOR_2("Floor 2"),
-        FLOOR_3("Floor 3"),
-        FLOOR_4("Floor 4"),
-        FLOOR_5("Floor 5"),
-        FLOOR_6("Floor 6"),
-        FLOOR_7("Floor 7")
-    }
-
-    private val pbFloor by SelectorSetting(
-        name = "PB Floor",
-        description = "Which floor's times to show below",
-        default = PbFloor.FLOOR_7
-    )
-
-    private fun selectedPbFloor(): DungeonFloor =
-        DungeonFloor.valueOf(
-            (if (pbMode == PbMode.MASTER_MODE) "M" else "F") +
-                    pbFloor.name.removePrefix("FLOOR_")
-        )
-
-    /** One text field per split of every floor; only the selected floor's fields are shown. */
-    private fun timeEditors(
-        stores: Map<DungeonFloor, PersonalBest>,
-        mode: EditTimesMode,
-        description: String
-    ): List<Setting<*>> =
-        stores.filterKeys { it != DungeonFloor.E }.flatMap { (floor, store) ->
-            SplitsManager.dungeonSplitNames(floor).map { key ->
-                PersonalBestTimeSetting(
-                    name = key.removeFormatting(),
-                    description = description,
-                    pb = store,
-                    key = key
-                ).dependsOn {
-                    editTimes == mode && selectedPbFloor() == floor
-                }
-            }
-        }
-
-    private val pbEditors = timeEditors(
-        dungeonPBs,
-        EditTimesMode.PERSONAL_BESTS,
-        "Your personal best for this split, e.g. 1m 23.45s. Leave empty to clear it"
-    )
-
-    private val targetEditors = timeEditors(
-        dungeonTargets,
-        EditTimesMode.TARGETS,
-        "Your target time for this split, used by the Dynamic (Target) color scheme. Leave empty to clear it"
-    )
 
     @EventHandler
     fun onRender(event: HudRenderEvent) = render(event)
