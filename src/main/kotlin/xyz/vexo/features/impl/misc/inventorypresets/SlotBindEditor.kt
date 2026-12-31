@@ -41,7 +41,7 @@ class SlotBindEditor(
             width = Size.Fill
             +column {
                 gap = 7f
-                +createSlotRow(ARMOR_SLOTS + OFFHAND_SLOT)
+                +createSlotRow(ARMOR_SLOTS)
                 +column {
                     gap = SLOT_GAP
                     MAIN_SLOTS.chunked(9).forEach { +createSlotRow(it) }
@@ -118,7 +118,6 @@ class SlotBindEditor(
         const val SLOT_SIZE = 24f
         const val SLOT_GAP = 3f
         const val ITEM_SIZE = 18f
-        const val OFFHAND_SLOT = 45
         val ARMOR_SLOTS = 5..8
         val MAIN_SLOTS = 9..35
         val HOTBAR_SLOTS = HOTBAR_MENU_SLOT_START until HOTBAR_MENU_SLOT_START + 9
