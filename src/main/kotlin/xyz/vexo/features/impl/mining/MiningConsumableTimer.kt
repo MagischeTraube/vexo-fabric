@@ -136,8 +136,6 @@ object MiningConsumableTimer : Module(
     private fun line(consumable: Consumable, color: String): Line? {
         val timer = ConsumableTracker.timer(consumable)
         val label = "$color${consumable.displayName}:"
-        if (timer.unknown) return Line(label, "§eUnknown")
-
         val totalSeconds = timer.remainingSeconds
         if (totalSeconds <= 0) return null
 

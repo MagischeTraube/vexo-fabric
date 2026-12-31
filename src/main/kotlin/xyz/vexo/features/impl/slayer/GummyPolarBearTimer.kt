@@ -59,11 +59,6 @@ object GummyPolarBearTimer : Module(
 
     private fun updateHud() {
         val timer = ConsumableTracker.timer(Consumable.GUMMY_POLAR_BEAR)
-        if (timer.unknown) {
-            hud.text = "§bGummy Polar Bear: §eUnknown"
-            hud.visible = true
-            return
-        }
         val totalSeconds = timer.remainingSeconds
         if (totalSeconds <= 0) {
             hud.visible = false

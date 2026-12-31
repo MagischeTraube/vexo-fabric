@@ -11,14 +11,12 @@ class ConsumableExpiryWatcher {
      * Call once per tick for every watched consumable.
      *
      * @param reminderSeconds Seconds before the end to remind at, 0 for no reminder.
-     * @return What was crossed since the last check, null if nothing; nothing on the first check or while the time
-     * is unknown.
+     * @return What was crossed since the last check, null if nothing; nothing on the first check.
      */
     fun update(consumable: Consumable, reminderSeconds: Long): Crossing? {
-        val timer = ConsumableTracker.timer(consumable)
-        val now = if (timer.unknown) -1L else timer.remainingSeconds
+        val now = ConsumableTracker.timer(consumable).remainingSeconds
         val prev = last.put(consumable, now) ?: return null
-        if (prev <= 0 || now < 0) return null
+        if (prev <= 0) return null
         return when {
             now == 0L -> Crossing.EXPIRED
             reminderSeconds > 0 && prev > reminderSeconds && now <= reminderSeconds -> Crossing.REMINDER
