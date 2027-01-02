@@ -158,13 +158,13 @@ object DungeonProfitTracker : Module(
         val id = ChestProfitEngine.lootIdFor(name, petTier) ?: return null
         val unit = PriceUtils.getPrice(id, priceOptions)
         if (unit < 0) return null
-        return qty * unit.toLong()
+        return qty * unit
     }
 
     override fun costEntry(line: String): Entry {
         if (line.startsWith("Dungeon Chest Key")) {
             val qty = KEY_QTY_REGEX.find(line)?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() ?: 1L
-            val unit = PriceUtils.getPrice("DUNGEON_CHEST_KEY", priceOptions).toLong()
+            val unit = PriceUtils.getPrice("DUNGEON_CHEST_KEY", priceOptions)
             return Entry(line, qty * unit, error = unit < 0)
         }
         return ChestProfitEngine.coinEntry(line)

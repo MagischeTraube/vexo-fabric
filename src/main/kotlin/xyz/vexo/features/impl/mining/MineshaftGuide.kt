@@ -37,6 +37,7 @@ import xyz.vexo.utils.MayorTracker
 import xyz.vexo.utils.MineshaftUtils
 import xyz.vexo.utils.MiningLoadout
 import xyz.vexo.utils.MiningStat
+import xyz.vexo.utils.MiningStats
 import xyz.vexo.utils.MiningUtils
 import xyz.vexo.utils.PriceOptions
 import xyz.vexo.utils.PriceUtils
@@ -320,11 +321,21 @@ object MineshaftGuide : Module(
         gemFortuneEquipment = gemFortuneEquipment
     )
 
-    private fun inputs(prices: ShaftPrices): ShaftInputs? {
-        val stats = MiningUtils.miningStats ?: return null
+    /** Lantern chosen in the settings, null for none. */
+    val placedLantern: Lantern? get() = lantern.lantern
+
+    /** What the loop earns per hour with other stats and another lantern, at the current prices and settings. */
+    fun createProfitCalculator(): (MiningStats, Lantern?) -> Double {
+        val prices = prices()
+        val lapisLoot = computeCorpseProfits()[CorpseType.LAPIS] ?: 0.0
+        return { stats, placed ->
+            inputs(prices, stats, placed, lapisLoot)?.let { MineshaftCalculator.compute(it).loopRate * SECONDS_PER_HOUR } ?: 0.0
+        }
+    }
+
+    private fun inputs(prices: ShaftPrices, stats: MiningStats, placed: Lantern?, lapisLoot: Double): ShaftInputs? {
         val spawning = stats.spawning ?: return null
         val mining = stats.mining ?: return null
-        val placed = lantern.lantern
         return ShaftInputs(
             spawning = spawning.toInputs(inShaft = false),
             mining = mining.toInputs(inShaft = true),
@@ -363,7 +374,7 @@ object MineshaftGuide : Module(
             lanternSpeed = placed?.speed ?: 0.0,
             lanternFortune = placed?.fortune ?: 0.0,
             lanternSpread = placed?.spread ?: 0.0,
-            lapisLoot = corpseProfit(CorpseType.LAPIS),
+            lapisLoot = lapisLoot,
             prices = prices
         )
     }
@@ -383,7 +394,10 @@ object MineshaftGuide : Module(
         if (model == null || freezing != modelFreezing || tick % 100 == 0) {
             modelFreezing = freezing
             corpseProfits = runCatching(::computeCorpseProfits).getOrDefault(emptyMap())
-            model = runCatching { inputs(prices())?.let { MineshaftCalculator.compute(it, mayhemBuff, freezing) } }.getOrNull()
+            model = runCatching {
+                MiningUtils.miningStats?.let { inputs(prices(), it, placedLantern, corpseProfit(CorpseType.LAPIS)) }
+                    ?.let { MineshaftCalculator.compute(it, mayhemBuff, freezing) }
+            }.getOrNull()
         }
         lines = buildLines()
     }

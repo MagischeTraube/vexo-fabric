@@ -61,6 +61,7 @@ data class HotmPerk(
  * @param fuelTank Fuel tank of the drill without " Fuel Tank", e.g. "Perfectly-Cut", or null if none was found.
  * @param pendantOfDivan Whether a Pendant of Divan was equipped (+2.5 Gemstone Spread in Mineshafts).
  * @param gemFortuneEquipment Gemstones whose equipment piece was equipped (see [MiningStats.GEM_EQUIPMENT]).
+ * @param gear The drill, armor and equipment. Older saves don't have it.
  */
 data class MiningLoadout(
     val perks: Map<String, HotmPerk> = emptyMap(),
@@ -72,7 +73,8 @@ data class MiningLoadout(
     val drillEnchants: Map<String, Int> = emptyMap(),
     val fuelTank: String? = null,
     val pendantOfDivan: Boolean = false,
-    val gemFortuneEquipment: Set<ShaftGem> = emptySet()
+    val gemFortuneEquipment: Set<ShaftGem> = emptySet(),
+    val gear: List<GearItem> = emptyList()
 ) {
     /** Level of the Glacite Golem, 0 if another pet or none is equipped. */
     val golemLevel: Int get() = if (pet == MiningStats.GLACITE_GOLEM) petLevel else 0
@@ -161,7 +163,11 @@ data class MiningStats(
             "Bal" to "Deep Technique",
             "Littlefoot" to "Freezing Spread",
             "Packrat" to "Fiesta Fortune",
-            "Scatha" to "Glossy Fortune"
+            "Scatha" to "Glossy Fortune",
+            "Gemzie" to "Devouring Spread",
+            "Flitter" to "Fortunate Miner",
+            "Miner Zombie" to "Rotten Pickaxe",
+            "Galaxy Fish" to "Ultimate DNA"
         )
     }
 }

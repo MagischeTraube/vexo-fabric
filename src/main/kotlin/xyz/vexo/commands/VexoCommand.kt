@@ -6,6 +6,7 @@ import xyz.vexo.Vexo.mc
 import xyz.vexo.clickgui.ClickGui
 import xyz.vexo.features.impl.mining.MineshaftMiningProfitTracker
 import xyz.vexo.features.impl.mining.MiningStatsScanner
+import xyz.vexo.features.impl.mining.upgrades.UpgradeGui
 import xyz.vexo.utils.MayorTracker
 import xyz.vexo.features.impl.chat.rules.CustomFilterRules
 import xyz.vexo.features.impl.misc.reminders.ReminderCommands
@@ -32,6 +33,12 @@ val VexoCommand = Commodore("vexo") {
     literal("mayor").runs { MayorTracker.update() }
 
     literal("gems").runs { showGemPrices() }
+
+    literal("upgrades").runs {
+        runAfterClientTicks(1) {
+            mc.gui.setScreen(UpgradeGui())
+        }
+    }
 
     literal("miningstats") {
         runs { MiningStatsScanner.start() }

@@ -404,7 +404,7 @@ object KuudraProfitTracker : Module(
         val id = ChestProfitEngine.lootIdFor(name) ?: return null
         val unit = PriceUtils.getPrice(id, priceOptions)
         if (unit < 0) return null
-        var value = qty * unit.toLong()
+        var value = qty * unit
         if (id.startsWith("ESSENCE_")) {
             val pct = essenceBonusPct(id)
             if (pct != 0.0) value = (value * (1.0 + pct / 100.0)).toLong()
@@ -412,7 +412,7 @@ object KuudraProfitTracker : Module(
         return value
     }
 
-    private fun crimsonPrice(): Long = PriceUtils.getPrice("ESSENCE_CRIMSON", priceOptions).toLong()
+    private fun crimsonPrice(): Long = PriceUtils.getPrice("ESSENCE_CRIMSON", priceOptions)
 
     private fun isSalvageable(name: String): Boolean {
         val clean = name.replace("✪", "").trim()
@@ -438,7 +438,7 @@ object KuudraProfitTracker : Module(
                 if (recipe.coins > 0) add(Entry("${formatCompact(recipe.coins)} Coins", recipe.coins))
                 recipe.components.forEach { (id, qty) ->
                     val price = PriceUtils.getPrice(id, priceOptions)
-                    val value = qty.toLong() * price.toLong()
+                    val value = qty.toLong() * price
                     add(Entry("${qty}x ${prettyName(id)}", value, error = price < 0))
                 }
             }

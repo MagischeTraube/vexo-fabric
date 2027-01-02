@@ -114,6 +114,7 @@ A Hypixel SkyBlock mod for Minecraft 26.3 built on Fabric, focused on Dungeons, 
 | `/vexo miningprofit reset` | Resets the Mineshaft Mining Profit Tracker session |
 | `/vexo mayor` | Updates and shows the current mayor |
 | `/vexo gems` | Shows the best way to sell each gemstone (Bazaar or NPC) |
+| `/vexo upgrades` | Shows which mining upgrades to buy next, needs a `/vexo miningstats` scan |
 | `/recipe [item]` | Opens the custom recipe GUI (when Custom Recipe GUI is enabled) |
 | `/tyfr` | Leaves the party after the current Dungeon or Kuudra run ends |
 | `/kuudrastats [player]` | Shows Kuudra stats for yourself or the given player |

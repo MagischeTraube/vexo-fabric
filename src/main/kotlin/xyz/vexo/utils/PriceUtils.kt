@@ -63,14 +63,14 @@ object PriceUtils : IInitializable {
     private val fetchMutex = Mutex()
 
     data class BazaarData(
-        val sellOfferPrice: Int? = null,
-        val instaSellPrice: Int? = null,
-        val npcPrice: Int? = null
+        val sellOfferPrice: Long? = null,
+        val instaSellPrice: Long? = null,
+        val npcPrice: Long? = null
     )
 
     data class AuctionData(
-        val lowestBin: Int? = null,
-        val npcPrice: Int? = null
+        val lowestBin: Long? = null,
+        val npcPrice: Long? = null
     )
 
     private data class PriceBackup(
@@ -169,21 +169,21 @@ object PriceUtils : IInitializable {
         val bazaar = data.getAsJsonObject("bazaar")?.entrySet()?.associate { (itemId, element) ->
             val obj = element.asJsonObject
             itemId to BazaarData(
-                sellOfferPrice = obj.intOrNull("sellOfferPrice"),
-                instaSellPrice = obj.intOrNull("instaSellPrice"),
-                npcPrice = obj.intOrNull("npcPrice")
+                sellOfferPrice = obj.longOrNull("sellOfferPrice"),
+                instaSellPrice = obj.longOrNull("instaSellPrice"),
+                npcPrice = obj.longOrNull("npcPrice")
             )
         }.orEmpty()
         val auctions = data.getAsJsonObject("auctions")?.entrySet()?.associate { (itemId, element) ->
             val obj = element.asJsonObject
-            itemId to AuctionData(lowestBin = obj.intOrNull("lowestBin"), npcPrice = obj.intOrNull("npcPrice"))
+            itemId to AuctionData(lowestBin = obj.longOrNull("lowestBin"), npcPrice = obj.longOrNull("npcPrice"))
         }.orEmpty()
         return PriceSnapshot(bazaar, auctions)
     }
 
-    private fun JsonObject.intOrNull(key: String): Int? {
+    private fun JsonObject.longOrNull(key: String): Long? {
         val element = get(key) ?: return null
-        return if (element.isJsonNull) null else element.asInt
+        return if (element.isJsonNull) null else element.asLong
     }
 
     /**
@@ -193,7 +193,7 @@ object PriceUtils : IInitializable {
      * @param options Decides which price is used.
      * @return The price of the item, or -1 if there is no matching price.
      */
-    fun getPrice(skyblockID: String, options: PriceOptions): Int {
+    fun getPrice(skyblockID: String, options: PriceOptions): Long {
         val current = snapshots[PriceSource.CURRENT] ?: return -1
         val selected = snapshots[options.source]
 
@@ -212,7 +212,7 @@ object PriceUtils : IInitializable {
         val selectedBin = selected?.auctions?.get(skyblockID)?.lowestBin?.takeIf { it > 0 }
         val bin = selectedBin ?: auctionItem.lowestBin ?: return -1
         return if (options.includeTaxes) {
-            calculateBinAfterTaxes(bin.toDouble()).toInt()
+            calculateBinAfterTaxes(bin.toDouble()).toLong()
         } else {
             bin
         }

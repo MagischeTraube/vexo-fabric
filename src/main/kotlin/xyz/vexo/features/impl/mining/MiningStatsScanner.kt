@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.TextColor
+import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
@@ -22,6 +23,7 @@ import xyz.vexo.events.impl.ServerLeaveEvent
 import xyz.vexo.mixin.AbstractContainerScreenAccessor
 import xyz.vexo.utils.ConsumableTracker
 import xyz.vexo.utils.ConsumableTracker.Consumable
+import xyz.vexo.utils.GearItem
 import xyz.vexo.utils.HotmPerk
 import xyz.vexo.utils.LanternTracker
 import xyz.vexo.utils.Location
@@ -99,6 +101,14 @@ object MiningStatsScanner {
 
     /** Rarity line of a drill, the trailing character is the obfuscated one of recombobulated items. */
     private val drillRegex = Regex("""\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) DRILL(?:\s+\S)?$""")
+    private val equipmentRegex =
+        Regex("""\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL) (NECKLACE|CLOAK|BELT|GLOVES)\b""")
+    private val armorSlots = mapOf(
+        EquipmentSlot.HEAD to "HELMET",
+        EquipmentSlot.CHEST to "CHESTPLATE",
+        EquipmentSlot.LEGS to "LEGGINGS",
+        EquipmentSlot.FEET to "BOOTS"
+    )
     private val petRegex = Regex("""\[Lvl (\d+)] (?:\[\d+✦] )?([A-Za-z][A-Za-z' -]*[A-Za-z])""")
     private val perkLevelRegex = Regex("""^Level (\d+)(?:/(\d+))?\b.*""")
     private val perkLockedRegex = Regex("""^Requires.*|.*Mountain!$|^Click to unlock!$""")
@@ -375,7 +385,8 @@ object MiningStatsScanner {
                     drillEnchants = readDrillEnchants(drillLore),
                     fuelTank = drillLore.firstNotNullOfOrNull { fuelTankRegex.find(it)?.groupValues?.get(1) },
                     pendantOfDivan = items.any { PENDANT_OF_DIVAN in it.name },
-                    gemFortuneEquipment = readGemFortuneEquipment(items)
+                    gemFortuneEquipment = readGemFortuneEquipment(items),
+                    gear = readGear(held, items)
                 )
                 log("Read ${stats.size} mining stats")
                 advance()
@@ -385,6 +396,18 @@ object MiningStatsScanner {
 
             else -> guide("Open your stats menu: type /stats")
         }
+    }
+
+    /** The held drill, the worn armor and the equipment in the stats menu. */
+    private fun readGear(drill: ItemStack, items: List<MenuItem>): List<GearItem> {
+        val armor = armorSlots.mapNotNull { (slot, slotName) ->
+            mc.player?.getItemBySlot(slot)?.takeUnless { it.isEmpty }?.let { GearItem.read(it, slotName) }
+        }
+        val equipment = items.mapNotNull { item ->
+            val slot = item.lore.firstNotNullOfOrNull { equipmentRegex.find(it)?.groupValues?.get(1) }
+            slot?.let { GearItem.read(item.stack, it) }
+        }
+        return listOf(GearItem.read(drill, "DRILL")) + armor + equipment
     }
 
     /** Gemstones of the [MiningStats.GEM_EQUIPMENT] pieces in the stats menu. */

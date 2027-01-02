@@ -29,6 +29,7 @@ import xyz.vexo.features.impl.misc.*
 import xyz.vexo.features.impl.mining.*
 import xyz.vexo.features.impl.slayer.*
 import xyz.vexo.utils.*
+import xyz.vexo.features.impl.mining.upgrades.UpgradeCatalog
 import xyz.vexo.features.impl.misc.recipe.RecipeRepository
 import xyz.vexo.features.impl.misc.reminders.Reminders
 
@@ -60,7 +61,7 @@ object Vexo : ClientModInitializer {
 
 	override fun onInitializeClient() {
 		arrayOf(
-			EventDispatcher, PriceUtils, MayorTracker, RecipeRepository
+			EventDispatcher, PriceUtils, MayorTracker, RecipeRepository, UpgradeCatalog
 		).forEach { it.init() }
 
 		ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
